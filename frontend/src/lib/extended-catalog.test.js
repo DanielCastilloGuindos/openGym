@@ -4,6 +4,7 @@ import { mergeExtendedDetails, normalizeExtendedExercise } from './extended-cata
 
 const ROW = {
   id: 'ext_test_catalog',
+  slug: 'test-walking-lunge--abc',
   n: 'Test walking lunge',
   bp: 'quadriceps',
   eq: 'body weight',
@@ -15,6 +16,7 @@ describe('extended exercise catalogue', () => {
   it('normalises Lyfta body-part vocabulary without losing the source category', () => {
     expect(normalizeExtendedExercise(ROW)).toMatchObject({
       id: ROW.id,
+      slug: ROW.slug,
       sourceBp: 'quadriceps',
       bp: 'upper legs',
       primaries: ['quadriceps'],

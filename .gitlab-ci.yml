@@ -155,6 +155,7 @@ test:frontend:
     paths:
       - frontend/.npm
   script:
+    - node scripts/validate-extended-catalog.mjs --min-count 4880
     - cd frontend
     # --ignore-scripts: nothing here needs a postinstall, and the one package that has a
     # heavy one (@capacitor/assets → sharp, a 10 MB libvips download from GitHub) is only
