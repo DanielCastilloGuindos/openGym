@@ -26,7 +26,7 @@ export const CHANGE_TYPES = [
   'add-routine', 'remove-routine', 'rename-routine',
   'week'
 ];
-const POLICIES = ['off', 'linear', 'greyskull', 'double', 'time'];
+const POLICIES = ['off', 'linear', 'greyskull', 'double', 'percentage', 'time'];
 const MODES = ['reps', 'time', 'cardio'];
 const MAX_INC = 50;
 // A prescription, not a world record. Anything past this is a model slip or a hostile answer,
@@ -118,6 +118,8 @@ export function validatePlan(data, ctx = {}) {
         if (!POLICIES.includes(e.prog)) errors.push(`${where}.prog "${e.prog}" is not one of ${POLICIES.join(', ')}`);
         else clean.prog = e.prog;
       }
+      if (e.trainingMax != null && isNum(e.trainingMax) && e.trainingMax > 0) clean.trainingMax = e.trainingMax;
+      if (e.percentage != null && isNum(e.percentage) && e.percentage > 0 && e.percentage <= 100) clean.percentage = e.percentage;
       if (isNum(e.inc) && e.inc > 0 && e.inc <= MAX_INC) clean.inc = e.inc;
       if (isInt(e.repsMin, 1, 100)) clean.repsMin = e.repsMin;
       // The ceiling that makes bodyweight progression terminate (upstream #33): reaching it

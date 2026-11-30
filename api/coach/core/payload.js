@@ -99,6 +99,8 @@ function cleanEx(e, S) {
   else { if (e.reps != null) o.reps = e.reps; if (e.weight) o.weight = e.weight; }
   if (e.prog) o.prog = e.prog;
   if (e.inc > 0) o.inc = e.inc;
+  if (e.trainingMax > 0) o.trainingMax = e.trainingMax;
+  if (e.percentage > 0) o.percentage = e.percentage;
   if (e.repsMin != null) o.repsMin = e.repsMin;
   // repsMax is the ceiling that turns "+1 rep forever" into "add a set and start over"; without
   // it the Coach cannot see, or propose, how a bodyweight exercise is meant to progress.
@@ -133,7 +135,7 @@ export function canonicalPlan(S) {
           min: mode === 'cardio' ? (e.min || 0) : 0,
           speed: mode === 'cardio' ? (e.speed || 0) : 0,
           weight: mode === 'cardio' ? 0 : (e.weight || 0),
-          prog: e.prog || '', inc: e.inc || 0, repsMin: e.repsMin || 0, repsMax: e.repsMax || 0,
+           prog: e.prog || '', inc: e.inc || 0, trainingMax: e.trainingMax || 0, percentage: e.percentage || 0, repsMin: e.repsMin || 0, repsMax: e.repsMax || 0,
           // Resolved rather than copied: the fingerprint has to change when a plan starts
           // disagreeing with the catalogue, and `bodyweight: undefined` and an exercise the
           // dataset already calls bodyweight are the same plan and must hash the same.

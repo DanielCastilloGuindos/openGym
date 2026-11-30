@@ -414,6 +414,8 @@ const CHANGE_APPLY = {
     else e.reps = a.reps || 10
     if (a.weight > 0) e.weight = a.weight
     if (POLICIES.includes(a.prog)) e.prog = a.prog
+    if (a.trainingMax > 0) e.trainingMax = a.trainingMax
+    if (a.percentage > 0 && a.percentage <= 100) e.percentage = a.percentage
     if (Number.isInteger(a.repsMin)) e.repsMin = a.repsMin
     if (Number.isInteger(a.repsMax)) e.repsMax = a.repsMax
     // Only when the Coach disagreed with the catalogue: an absent flag has always meant
@@ -495,6 +497,8 @@ const CHANGE_APPLY = {
       ex: a.ex.map(e => ({
         id: e.id, sets: e.sets || 3, mode: e.mode || 'reps',
         ...(e.mode === 'time' ? { sec: e.sec || 45 } : { reps: e.reps || 10 }),
+        ...(e.trainingMax > 0 ? { trainingMax: e.trainingMax } : {}),
+        ...(e.percentage > 0 && e.percentage <= 100 ? { percentage: e.percentage } : {}),
         ...(Number.isInteger(e.repsMax) ? { repsMax: e.repsMax } : {}),
         ...(e.bodyweight != null ? { bodyweight: !!e.bodyweight } : {}),
         ...(e.side ? { side: true } : {})
