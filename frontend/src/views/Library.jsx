@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { EXDB, BODYPARTS, allExercises, equipmentOf, matchExercise } from '../lib/exercises.js'
@@ -12,6 +12,8 @@ import Icon from '../components/Icon.jsx'
 import { Button } from '../components/ui.jsx'
 import { tappable, useRevealActiveChip } from '../lib/use-sheet-keyboard.js'
 import { isFav, sortFavouritesFirst } from '../lib/favourites.js'
+import { getExtendedCatalog } from '../lib/extended-catalog.js'
+import { rememberExtendedExercise } from '../lib/extended-state.js'
 
 export default function Library() {
   const nav = useNavigate()
@@ -20,10 +22,22 @@ export default function Library() {
   const [bp, setBp] = useState('')
   const [eq, setEq] = useState('')
   const [showAll, setShowAll] = useState(false)   // ignore the active equipment profile for this session
+  const [extended, setExtended] = useState(false)
+  const [extendedList, setExtendedList] = useState([])
+  const [extendedLoading, setExtendedLoading] = useState(false)
   const [shown, setShown] = useState(40)
   const bpStrip = useRef(null), eqStrip = useRef(null)
   const profile = activeProfile(S)
-  const base = allExercises(S).filter(e => (!bp || e.bp === bp) && matchExercise(e, q))
+  useEffect(() => {
+    if (!extended || extendedList.length) return
+    let active = true
+    setExtendedLoading(true)
+    getExtendedCatalog().then(rows => { if (active) setExtendedList(rows) })
+      .finally(() => { if (active) setExtendedLoading(false) })
+    return () => { active = false }
+  }, [extended, extendedList.length])
+  const pool = extended ? extendedList : allExercises(S)
+  const base = pool.filter(e => (!bp || e.bp === bp) && matchExercise(e, q))
   const eqFiltered = (profile && !showAll) ? base.filter(e => exAvailable(S, e)) : base
   const eqOpts = equipmentOf(eqFiltered)
   // Drop the equipment filter if the search narrowed it away, so you never hit a dead end.
@@ -34,11 +48,17 @@ export default function Library() {
   useRevealActiveChip(eqStrip, eqOn)
 
   return <>
-    <div className="hdr"><div><h1>{t('Exercises')}</h1><div className="sub">{t('{0} exercises with animations', EXDB.length)}</div></div>
+    <div className="hdr"><div><h1>{t('Exercises')}</h1><div className="sub">{t('{0} exercises with animations', extended ? (extendedList.length || 4741) : EXDB.length)}</div></div>
       <Button size="sm" variant="tinted" icon="target" onClick={() => nav('/muscles')}>{t('By muscle')}</Button>
     </div>
     <div className="search" style={{ marginBottom: 10 }}><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
       <input className="input" placeholder={t('Search…')} value={q} onChange={e => { setQ(e.target.value); setShown(40) }} /></div>
+    <div className="row" style={{ margin: '-4px 0 8px', gap: 6, alignItems: 'center' }}>
+      <button className={'chip nocap' + (extended ? ' on' : '')} onClick={() => { setExtended(v => !v); setBp(''); setEq(''); setShown(40) }}>
+        {extended ? t('Extended catalogue (4,741)') : t('Standard catalogue (1,324)')}
+      </button>
+      {extendedLoading && <span className="small dim">{t('Loading…')}</span>}
+    </div>
     {profile && <div className="small dim row" style={{ margin: '-4px 2px 10px', gap: 6, alignItems: 'center' }}>
       <Icon name="dumbbell" style={{ fontSize: 13 }} />
       {showAll ? t('Showing all equipment') : t('Showing what you have in "{0}"', profile.name)}
@@ -61,11 +81,11 @@ export default function Library() {
       </div>
       {f.slice(0, shown).map(e => {
         const best = bestWeightFor(S, e.id)
-        return <div key={e.id} className="item" {...tappable(() => exerciseDetailSheet(e))}>
+        return <div key={e.id} className="item" {...tappable(() => exerciseDetailSheet(rememberExtendedExercise(e)))}>
           <Thumb ex={e} />
           <div className="grow"><div className="tt capitalize">{isFav(S, e.id) && <Icon name="starFill" className="fav-star" />}{exerciseNameFor(e)}</div><div className="ss capitalize">{t(e.tg || e.bp)} · {t(e.eq)}</div></div>
           {best > 0 && <span className="tag acc">{fmtNum(best)}</span>}
-          <Button size="sm" variant="tinted" icon="plus" onClick={ev => { ev.stopPropagation(); addToRoutineSheet(e) }}>{t('Plan')}</Button>
+          <Button size="sm" variant="tinted" icon="plus" onClick={ev => { ev.stopPropagation(); addToRoutineSheet(rememberExtendedExercise(e)) }}>{t('Plan')}</Button>
         </div>
       })}
       {f.length === 0 && <div className="empty"><div className="ico"><Icon name="magnifier" /></div>{t('No match')}</div>}
@@ -73,4 +93,3 @@ export default function Library() {
     {f.length > shown && <><div style={{ height: 10 }} /><Button onClick={() => setShown(s => s + 40)}>{t('Show more')}</Button></>}
   </>
 }
-

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildPlanBundle, mergePlan, parsePlan } from './plan-share.js'
+import { registerExtended } from './exercises.js'
 
 // There was no test file for plan sharing at all, which is how a whole prescription field
 // went missing without anyone noticing.
@@ -44,6 +45,22 @@ describe('what survives a shared plan', () => {
   // rests arrive as the recipient's 60 s default is a different session than the one written.
   it('carries a per-exercise rest', () => {
     expect(roundTrip({ restSec: 180 }).restSec).toBe(180)
+  })
+
+  it('carries selected extended catalogue metadata with a shared plan', () => {
+    const extended = { id: 'ext_shared_row', n: 'Shared Lyfta row', bp: 'back', eq: 'cable', source: 'lyfta', sourceBp: 'back', img: 'https://example.test/row.jpg' }
+    registerExtended([extended])
+    const source = {
+      routines: [{ id: 'r1', name: 'Pull', ex: [{ id: extended.id, sets: 3, reps: 10 }] }],
+      week: {}, customEx: [], extendedEx: [extended],
+    }
+    const parsed = parsePlan(buildPlanBundle(source, 'Plan'))
+    expect(parsed.extendedEx[0]).toMatchObject({ id: extended.id, source: 'lyfta' })
+
+    const target = { routines: [], week: {}, customEx: [] }
+    mergePlan(target, parsed)
+    expect(target.extendedEx[0]).toMatchObject({ id: extended.id, n: extended.n })
+    expect(target.routines[0].ex[0].id).toBe(extended.id)
   })
 
   // The absence has to survive too: writing a 0 would pin the recipient's timer to "off"

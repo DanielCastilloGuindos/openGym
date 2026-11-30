@@ -8,7 +8,8 @@
 //  2. A clean, printable page (Save as PDF) where a single exercise never splits across
 //     a page break — each exercise, and each routine that fits, stays in one place.
 
-import { EXIDX, isBodyweightEq } from './exercises.js'
+import { EXIDX, isBodyweightEq, isExtendedExerciseId, registerExtended } from './exercises.js'
+import { normalizeExtendedExercise } from './extended-catalog.js'
 import { modeOf, fmtSec, isBw, isPerSide, sideReps, MAX_PLANNED_WARMUPS } from './history.js'
 import { deriveSessionName } from './session-merge.js'
 import { uid, todayISO, DAYN, weekOrder, weekStartOf, fmtNum, exCount } from './format.js'
@@ -92,7 +93,7 @@ function cleanIntensifier(x) {
   return null
 }
 
-/** Build the shareable bundle: every routine, the week schedule, referenced customs. */
+/** Build the shareable bundle: every routine, the week schedule, referenced custom/extended rows. */
 export function buildPlanBundle(S, name) {
   const routines = (S.routines || []).map(r => ({
     id: r.id, name: r.name, emoji: r.emoji,
@@ -104,12 +105,16 @@ export function buildPlanBundle(S, name) {
   const customEx = (S.customEx || [])
     .filter(c => usedIds.has(c.id))
     .map(c => ({ id: c.id, n: c.n, bp: c.bp, ...(c.desc ? { desc: c.desc } : {}) }))
+  const extendedEx = (S.extendedEx || [])
+    .filter(e => usedIds.has(e.id))
+    .map(normalizeExtendedExercise)
+    .filter(Boolean)
   // A weekday can hold several routines (merge order preserved). `[].concat` normalises a
   // legacy scalar id to a one-element list, so a bundle written before this change and one
   // written after are read the same way at the other end.
   const week = {}
   WEEK_DAYS.forEach(d => { if (S.week?.[d]?.length) week[d] = [].concat(S.week[d]) })
-  return { opengym_plan: PLAN_FMT, exported: todayISO(), name: name || '', week, routines, customEx }
+  return { opengym_plan: PLAN_FMT, exported: todayISO(), name: name || '', week, routines, customEx, extendedEx }
 }
 
 /**
@@ -127,7 +132,10 @@ export function parsePlan(raw) {
     throw new Error(t('this isn’t an openGym plan file'))
   }
   const customEx = (Array.isArray(data.customEx) ? data.customEx : []).filter(c => c && c.id)
-  const known = new Set(customEx.map(c => c.id))
+  const extendedEx = (Array.isArray(data.extendedEx) ? data.extendedEx : [])
+    .map(normalizeExtendedExercise)
+    .filter(Boolean)
+  const known = new Set([...customEx.map(c => c.id), ...extendedEx.map(c => c.id)])
   let dropped = 0
   const routines = data.routines.filter(r => r && Array.isArray(r.ex)).map(r => ({
     ...r,
@@ -150,6 +158,7 @@ export function parsePlan(raw) {
     routines,
     week: data.week || {},
     customEx,
+    extendedEx,
     dropped,
     routineCount: routines.length,
     exerciseCount: routines.reduce((n, r) => n + r.ex.length, 0),
@@ -166,6 +175,7 @@ export function parsePlan(raw) {
  */
 export function mergePlan(s, bundle, { schedule } = {}) {
   s.customEx = s.customEx || []
+  s.extendedEx = s.extendedEx || []
   const exIdMap = {}
   ;(bundle.customEx || []).forEach(c => {
     const same = s.customEx.find(x => (x.n || '').toLowerCase() === (c.n || '').toLowerCase() && x.bp === c.bp)
@@ -174,6 +184,20 @@ export function mergePlan(s, bundle, { schedule } = {}) {
     exIdMap[c.id] = nid
     s.customEx.push({ id: nid, n: c.n, bp: c.bp, ...(c.desc ? { desc: c.desc } : {}) })
   })
+  ;(bundle.extendedEx || []).forEach(ex => {
+    const normalized = normalizeExtendedExercise(ex)
+    if (!normalized) return
+    const same = s.extendedEx.find(x => x.id === normalized.id)
+      || s.extendedEx.find(x => (x.n || '').toLowerCase() === normalized.n.toLowerCase() && x.bp === normalized.bp)
+    if (same) exIdMap[normalized.id] = same.id
+    else {
+      s.extendedEx.push(normalized)
+      exIdMap[normalized.id] = normalized.id
+    }
+  })
+  // `persist` normally registers this after the store update. Registering now also makes a plan
+  // printed or inspected by the caller resolve its extended rows immediately inside this tick.
+  registerExtended(s.extendedEx)
   const ridMap = {}
   bundle.routines.forEach(r => {
     const nid = uid()

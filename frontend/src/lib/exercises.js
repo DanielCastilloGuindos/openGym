@@ -1,6 +1,7 @@
 import { EXDB } from './exercises-data.js'
 import { USER_EXERCISE_MUSCLE_OVERRIDES, exerciseMuscleMetadataFor } from './exercise-muscle-batch-1.js'
 import { t, getVersion, exerciseNameSearchText } from './i18n-core.js'
+import { isExtendedExerciseId, normalizeExtendedExercise } from './extended-catalog.js'
 
 export { EXDB }
 
@@ -45,7 +46,31 @@ export const smOf = ex => {
 
 export const EXIDX = {}
 CATALOGUE.forEach(e => { EXIDX[e.id] = e })
+export const EXTENDED_CATALOGUE = []
+export const EXTIDX = {}
 export const BODYPARTS = [...new Set(CATALOGUE.map(e => e.bp))].sort()
+
+function restoreCatalogueId(id) {
+  const builtIn = CATALOGUE.find(ex => ex.id === id)
+  if (builtIn) EXIDX[id] = builtIn
+  else if (EXTIDX[id]) EXIDX[id] = EXTIDX[id]
+  else delete EXIDX[id]
+}
+
+/** Register only rows selected by a user or restored from their profile, not the whole lazy file. */
+export function registerExtended(list) {
+  ;(list || []).map(normalizeExtendedExercise).filter(Boolean).forEach(ex => {
+    EXTIDX[ex.id] = ex
+    EXIDX[ex.id] = ex
+    const index = EXTENDED_CATALOGUE.findIndex(item => item.id === ex.id)
+    if (index >= 0) EXTENDED_CATALOGUE[index] = ex
+    else EXTENDED_CATALOGUE.push(ex)
+  })
+}
+
+export function extendedExerciseOf(id) {
+  return EXTIDX[id] || null
+}
 
 // Equipment options present in a given list of exercises, most common first (issue #6).
 // Deriving them from the *already filtered* list keeps the chip row short and means
@@ -62,14 +87,14 @@ let customIds = []
 export function registerCustom(list) {
   customIds.forEach(id => {
     delete EXIDX[id]
-    const builtIn = CATALOGUE.find(ex => ex.id === id)
-    if (builtIn) EXIDX[id] = builtIn
+    restoreCatalogueId(id)
   })
   customIds = (list || []).map(e => e.id)
   ;(list || []).forEach(e => { EXIDX[e.id] = e })
 }
-// Full searchable catalogue — customs first so your own exercises are easy to find.
-export const allExercises = st => [...(st.customEx || []), ...CATALOGUE]
+// Full searchable catalogue — selected extended rows are included, but the optional 4,741-row
+// file is never injected into the normal Library until the user explicitly chooses it there.
+export const allExercises = st => [...(st.customEx || []), ...EXTENDED_CATALOGUE, ...CATALOGUE]
 
 function searchableText(value) {
   if (Array.isArray(value)) return value.map(searchableText).join(' ')
@@ -130,10 +155,16 @@ export function matchesExerciseSearch(exercise, query) {
 // shipping ~140 MB of images into the deployment. `import.meta.env` is undefined in plain
 // Node; the guard keeps this module loadable without Vite.
 const ENV = import.meta.env || {}
+export const CDN_VIDEO_BASE = 'https://lyftaweb.s3.us-east-2.amazonaws.com/GymvisualMP4/'
 const IMG_BASE = ENV.VITE_IMG_BASE || 'img/'
 const GIF_BASE = ENV.VITE_GIF_BASE || 'gif/'
-export const imgSrc = ex => IMG_BASE + ex.img
-export const gifSrc = ex => GIF_BASE + ex.gif
+const VIDEO_BASE = ENV.VITE_VIDEO_BASE || CDN_VIDEO_BASE
+const isFullUrl = value => typeof value === 'string'
+  && /^(https?:|data:|blob:)/.test(value)
+const source = (base, value) => !value ? '' : isFullUrl(value) ? value : base + value
+export const imgSrc = ex => source(IMG_BASE, ex?.img || '')
+export const gifSrc = ex => source(GIF_BASE, ex?.gif || '')
+export const videoSrc = ex => source(VIDEO_BASE, ex?.video || '')
 
 // Cardio exercises log time + speed instead of weight × reps.
 export const isCardio = idOrEx => (typeof idOrEx === 'string' ? EXIDX[idOrEx] : idOrEx)?.bp === 'cardio'

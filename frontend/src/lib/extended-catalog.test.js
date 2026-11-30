@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest'
+import { allExercises, EXIDX, exOr, isBodyweightEq, isCardio, registerExtended } from './exercises.js'
+import { normalizeExtendedExercise } from './extended-catalog.js'
+
+const ROW = {
+  id: 'ext_test_catalog',
+  n: 'Test walking lunge',
+  bp: 'quadriceps',
+  eq: 'body weight',
+  img: 'https://example.test/lunge.jpg',
+  video: 'https://example.test/lunge.mp4',
+}
+
+describe('extended exercise catalogue', () => {
+  it('normalises Lyfta body-part vocabulary without losing the source category', () => {
+    expect(normalizeExtendedExercise(ROW)).toMatchObject({
+      id: ROW.id,
+      sourceBp: 'quadriceps',
+      bp: 'upper legs',
+      primaries: ['quadriceps'],
+      source: 'lyfta',
+    })
+  })
+
+  it('resolves a selected extended row through the same id index as built-ins', () => {
+    const cardio = { ...ROW, id: 'ext_test_cardio', n: 'Test treadmill', bp: 'cardio', eq: 'body weight' }
+    registerExtended([ROW, cardio])
+
+    expect(EXIDX[ROW.id]).toMatchObject({ bp: 'upper legs', sourceBp: 'quadriceps' })
+    expect(exOr(ROW.id)).toBe(EXIDX[ROW.id])
+    expect(isBodyweightEq(ROW.id)).toBe(true)
+    expect(isCardio(cardio.id)).toBe(true)
+    expect(allExercises({ customEx: [] }).some(ex => ex.id === ROW.id)).toBe(true)
+  })
+})
