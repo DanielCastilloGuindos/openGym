@@ -28,6 +28,37 @@ describe('rest timer set to Off', () => {
   })
 })
 
+describe('manual timer pause', () => {
+  beforeEach(() => { vi.useFakeTimers(); useUI.setState({ timer: null, work: null }) })
+  afterEach(() => { useUI.getState().stopRest(); useUI.getState().stopWork(); vi.useRealTimers() })
+
+  it('freezes and resumes a rest countdown', () => {
+    useUI.getState().startRest(30)
+    vi.advanceTimersByTime(4_000)
+    useUI.getState().pauseRest()
+    const paused = useUI.getState().timer
+    expect(paused.paused).toBe(true)
+    expect(paused.left).toBe(26)
+    vi.advanceTimersByTime(20_000)
+    expect(useUI.getState().timer.left).toBe(26)
+    useUI.getState().resumeRest()
+    vi.advanceTimersByTime(26_000)
+    expect(useUI.getState().timer).toBe(null)
+  })
+
+  it('does not count paused time for a timed work set', () => {
+    const done = vi.fn()
+    useUI.getState().startWork(30, 'Plank', done)
+    vi.advanceTimersByTime(5_000)
+    useUI.getState().pauseWork()
+    vi.advanceTimersByTime(20_000)
+    expect(useUI.getState().work.paused).toBe(true)
+    useUI.getState().resumeWork()
+    vi.advanceTimersByTime(25_000)
+    expect(done).toHaveBeenCalledWith(30)
+  })
+})
+
 describe('opt-in timer screen flash', () => {
   let originalSettings
 

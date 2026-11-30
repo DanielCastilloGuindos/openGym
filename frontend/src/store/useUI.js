@@ -66,9 +66,9 @@ let workDone = null
 export const useUI = create((set, get) => ({
   sheets: [],          // { id, render:(close)=>JSX, kind:'sheet'|'center', locked }
   toastMsg: '',
-  timer: null,         // rest countdown between sets — { left, total, endsAt, forIdx }
+  timer: null,         // rest countdown between sets — { left, total, endsAt, forIdx, paused }
                        // forIdx: index of the active entry whose set started the rest (undefined when unknown)
-  work: null,          // work countdown DURING a timed set (issue #16) — { left, total, endsAt, label }
+  work: null,          // work countdown DURING a timed set — { left, total, endsAt, label, paused }
   timerFlashId: 0,     // changing the id retriggers the theme-blink visual alert
 
   flashTimer() {
@@ -97,12 +97,12 @@ export const useUI = create((set, get) => ({
     // keeps every caller honest: the four places that start a rest do not each need to know.
     if (!(sec > 0)) return
     const endsAt = Date.now() + sec * 1000
-    set({ timer: { left: sec, total: sec, endsAt, forIdx } })
+    set({ timer: { left: sec, total: sec, endsAt, forIdx, paused: false } })
     requestRestNotificationPermission()
     pushRestTimer(sec)
     timerTick = () => {
       const tm = get().timer
-      if (!tm) return
+       if (!tm || tm.paused) return
       const left = Math.max(0, Math.round((tm.endsAt - Date.now()) / 1000))
       const seenLive = !document.hidden && pageHiddenAt === null
       if (!document.hidden) pageHiddenAt = null
@@ -125,6 +125,26 @@ export const useUI = create((set, get) => ({
     timerInt = setInterval(timerTick, 1000)
     document.addEventListener('visibilitychange', timerTick)
   },
+  pauseRest() {
+    const tm = get().timer
+    if (!tm || tm.paused) return
+    timerTick?.()
+    const current = get().timer
+    if (!current || current.paused) return
+    if (timerInt) clearInterval(timerInt); timerInt = null
+    if (timerTick) document.removeEventListener('visibilitychange', timerTick)
+    cancelPushRestTimer()
+    set({ timer: { ...current, paused: true, endsAt: null } })
+  },
+  resumeRest() {
+    const tm = get().timer
+    if (!tm?.paused) return
+    const endsAt = Date.now() + Math.max(0, tm.left) * 1000
+    set({ timer: { ...tm, paused: false, endsAt } })
+    if (!timerInt && timerTick) timerInt = setInterval(timerTick, 1000)
+    if (timerTick) document.addEventListener('visibilitychange', timerTick)
+    pushRestTimer(tm.left)
+  },
   addRest(sec) {
     const tm = get().timer
     if (!tm) return
@@ -132,8 +152,8 @@ export const useUI = create((set, get) => ({
     // taking off more than is left means "I'm ready now" — same as skipping, and it keeps a
     // negative duration out of both the progress bar and the server-side push schedule
     if (left <= 0) { get().stopRest(); return }
-    set({ timer: { ...tm, left, total: tm.total + sec, endsAt: tm.endsAt + sec * 1000 } })
-    pushRestTimer(left)
+    set({ timer: { ...tm, left, total: tm.total + sec, endsAt: tm.paused ? null : tm.endsAt + sec * 1000 } })
+    if (!tm.paused) pushRestTimer(left)
   },
   // The active list changed shape (an exercise removed or inserted at `at`): keep the rest
   // pointing at the same exercise. Returns nothing; the caller decides whether to stop instead.
@@ -163,10 +183,10 @@ export const useUI = create((set, get) => ({
     const total = Math.max(1, Math.round(sec) || 1)
     const endsAt = Date.now() + total * 1000
     workDone = onDone
-    set({ work: { left: total, total, endsAt, label } })
+     set({ work: { left: total, total, endsAt, label, paused: false } })
     workTick = () => {
       const wk = get().work
-      if (!wk) return
+       if (!wk || wk.paused) return
       const left = Math.max(0, Math.round((wk.endsAt - Date.now()) / 1000))
       const seenLive = !document.hidden && pageHiddenAt === null
       if (!document.hidden) pageHiddenAt = null
@@ -187,6 +207,24 @@ export const useUI = create((set, get) => ({
     }
     workInt = setInterval(workTick, 1000)
     document.addEventListener('visibilitychange', workTick)
+  },
+  pauseWork() {
+    const wk = get().work
+    if (!wk || wk.paused) return
+    workTick?.()
+    const current = get().work
+    if (!current || current.paused) return
+    if (workInt) clearInterval(workInt); workInt = null
+    if (workTick) document.removeEventListener('visibilitychange', workTick)
+    set({ work: { ...current, paused: true, endsAt: null } })
+  },
+  resumeWork() {
+    const wk = get().work
+    if (!wk?.paused) return
+    const endsAt = Date.now() + Math.max(0, wk.left) * 1000
+    set({ work: { ...wk, paused: false, endsAt } })
+    if (!workInt && workTick) workInt = setInterval(workTick, 1000)
+    if (workTick) document.addEventListener('visibilitychange', workTick)
   },
   // Ended the hold early — log what was actually held.
   finishWorkEarly() {

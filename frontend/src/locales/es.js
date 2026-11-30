@@ -423,6 +423,8 @@ export default {
   'Expand': 'Ampliar',
   'Exercise animations': 'Animaciones de los ejercicios',
   'Animation format': 'Formato de animación',
+  'Pause': 'Pausar',
+  'Resume': 'Reanudar',
   'GIF': 'GIF',
   'Video': 'Vídeo',
   'Standard catalogue (1,324)': 'Catálogo estándar (1.324)',
