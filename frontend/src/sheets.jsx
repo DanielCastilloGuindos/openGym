@@ -38,6 +38,7 @@ import { buildSessionEntries } from './lib/session-start.js'
 import { buildCombinedEntries, deriveSessionName } from './lib/session-merge.js'
 import { workoutsOn, backfillStart, backfillEnd, completeBackfill } from './lib/backfill.js'
 import { createProgramFromWeek } from './lib/programs.js'
+import { syncBodyWeightToHealthConnect, syncWorkoutToHealthConnect } from './lib/health-connect.js'
 import { getExtendedCatalog, getExtendedDetails, isExtendedExerciseId } from './lib/extended-catalog.js'
 import { rememberExtendedDetails, rememberExtendedExercise } from './lib/extended-state.js'
 
@@ -224,8 +225,9 @@ function BwSheet({ required, onDone, close }) {
       if (ex) { ex.w = n; ex.t = Date.now() } else s.bodyweight.push({ d: iso, w: n, t: Date.now() })
       s.bodyweight.sort((a, b) => (a.d < b.d ? -1 : 1))
     })
-    close()
-    if (onDone) onDone(n); else toast(t('Weight saved'))
+     close()
+     if (st.healthConnect) syncBodyWeightToHealthConnect(n, unit).catch(() => {})
+     if (onDone) onDone(n); else toast(t('Weight saved'))
   }
   const recent = [...st.bodyweight].reverse().slice(0, 3)
   const delEntry = d => update(s => { s.bodyweight = s.bodyweight.filter(b => b.d !== d) })
@@ -2182,6 +2184,7 @@ function doFinishWorkout() {
     }
     s.active = null
   })
+  if (st.healthConnect) syncWorkoutToHealthConnect(w, st.unit).catch(() => {})
   useStore.getState().autoBackupNow()
   useUI.getState().stopRest()
   beep(snd(), 880, 0.15); beep(snd(), 1100, 0.15, 0.18); beep(snd(), 1320, 0.3, 0.36)

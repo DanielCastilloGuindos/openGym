@@ -10,6 +10,7 @@ import { api, webauthnOK, passkeyLogin, passkeyRegister, IS_ANDROID } from '../l
 import { pushSupported, enablePush, disablePush, sendTestPush } from '../lib/push.js'
 import { wakeLockSupported } from '../lib/wakelock.js'
 import { t, LANGS, INSTR_LANGS } from '../lib/i18n.js'
+import { healthConnectAvailable, openHealthConnectSettings } from '../lib/health-connect.js'
 import { DEMO, REPO } from '../lib/demo.js'
 import { MOBILE, isAndroid, shareExport, syncReminder } from '../lib/mobile.js'
 import { checkForUpdate, downloadAndInstall } from '../lib/update.js'
@@ -280,6 +281,10 @@ export default function Settings() {
           value={S.gifSize === 'mini' || S.gifSize === 'off' ? S.gifSize : 'full'}
            onChange={v => update(s => { s.gifSize = v })} />
       </Row>
+      {MOBILE && <Row icon="heart" iconTint="var(--red)" title={t('Health Connect')} subtitle={t('Sync workouts and body weight with Android Health Connect.')}
+        onClick={async () => { if (await healthConnectAvailable()) openHealthConnectSettings() }}>
+        <Switch checked={!!S.healthConnect} onChange={v => update(s => { s.healthConnect = v })} />
+      </Row>}
       <SelectRow icon="play" iconTint="var(--blue)" title={t('Animation format')}
         value={S.mediaType === 'video' ? 'video' : 'gif'}
         onChange={v => update(s => { s.mediaType = v })}

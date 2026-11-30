@@ -15,7 +15,7 @@ const KEY = 'gym_state_v1'
 export const DEF = {
   unit: 'kg', restSec: 90, restPauseSec: 15, sound: true, timerFlash: false, keepAwake: true, lang: 'en',
   theme: 'dark', accent: 'lime', body: 'male', targetW: null,
-  bodyweight: [], routines: [], week: {}, dayPlan: {},
+  bodyweight: [], routines: [], week: {}, dayPlan: {}, healthConnect: false,
   programs: [], activeProgramId: null,
   exWeights: {}, workouts: [], active: null, customEx: [], extendedEx: [], gifSize: 'full', mediaType: 'gif',
   // How the active workout is laid out — 'cards' (one exercise at a time with Prev/Next),

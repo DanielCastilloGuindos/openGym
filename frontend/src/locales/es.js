@@ -435,6 +435,8 @@ export default {
   'Deload week (0 = none)': 'Semana de descarga (0 = ninguna)',
   'Start programme': 'Iniciar programa',
   'Programme started': 'Programa iniciado',
+  'Health Connect': 'Health Connect',
+  'Sync workouts and body weight with Android Health Connect.': 'Sincroniza entrenamientos y peso corporal con Android Health Connect.',
   'active': 'activo',
   '{0} weeks': '{0} semanas',
   'GIF': 'GIF',
