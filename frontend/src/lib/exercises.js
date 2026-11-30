@@ -92,7 +92,7 @@ export function registerCustom(list) {
   customIds = (list || []).map(e => e.id)
   ;(list || []).forEach(e => { EXIDX[e.id] = e })
 }
-// Full searchable catalogue — selected extended rows are included, but the optional 4,741-row
+// Full searchable catalogue — selected extended rows are included, but the optional 4,880-row
 // file is never injected into the normal Library until the user explicitly chooses it there.
 export const allExercises = st => [...(st.customEx || []), ...EXTENDED_CATALOGUE, ...CATALOGUE]
 

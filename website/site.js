@@ -280,7 +280,7 @@ function panel({ opener, panelEl, flag, closeBtn }) {
       if (typeof n !== 'number') return
       sessionStorage.setItem('discord_members', JSON.stringify(n))
     }
-    // Grouped like the other four-figure numbers on the page (4,741 optional exercises).
+    // Grouped like the other four-figure numbers on the page (4,880 optional exercises).
     const fmt = n.toLocaleString('en-US')
     set('members', fmt)
     set('members-n', fmt)

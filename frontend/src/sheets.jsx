@@ -921,10 +921,10 @@ function ExercisePicker({ onPick, close }) {
     {/* .picker-search is what index.css keys the keyboard-aware sheet layout on: the sheet
         lifts above the keys and the search stays put while the list scrolls under it. */}
     <div className="picker-search"><div className="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
-      <input ref={searchRef} className="input" placeholder={t('Search {0} exercises…', extended ? (extendedList.length || 4741) : all.length)} value={q} onFocus={onSearchFocus} onChange={e => { setQ(e.target.value); setShown(50) }} /></div></div>
+      <input ref={searchRef} className="input" placeholder={t('Search {0} exercises…', extended ? (extendedList.length || 4880) : all.length)} value={q} onFocus={onSearchFocus} onChange={e => { setQ(e.target.value); setShown(50) }} /></div></div>
     <div className="row" style={{ margin: '6px 0 2px', gap: 6, alignItems: 'center' }}>
       <button className={'chip nocap' + (extended ? ' on' : '')} onClick={() => { setExtended(v => !v); setBp(''); setEq(''); setShown(50) }}>
-        {extended ? t('Extended catalogue (4,741)') : t('Standard catalogue (1,324)')}
+        {extended ? t('Extended catalogue (4,880)') : t('Standard catalogue (1,324)')}
       </button>
       {extendedLoading && <span className="small dim">{t('Loading…')}</span>}
     </div>

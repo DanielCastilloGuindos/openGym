@@ -48,14 +48,14 @@ export default function Library() {
   useRevealActiveChip(eqStrip, eqOn)
 
   return <>
-    <div className="hdr"><div><h1>{t('Exercises')}</h1><div className="sub">{t('{0} exercises with animations', extended ? (extendedList.length || 4741) : EXDB.length)}</div></div>
+    <div className="hdr"><div><h1>{t('Exercises')}</h1><div className="sub">{t('{0} exercises with animations', extended ? (extendedList.length || 4880) : EXDB.length)}</div></div>
       <Button size="sm" variant="tinted" icon="target" onClick={() => nav('/muscles')}>{t('By muscle')}</Button>
     </div>
     <div className="search" style={{ marginBottom: 10 }}><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
       <input className="input" placeholder={t('Search…')} value={q} onChange={e => { setQ(e.target.value); setShown(40) }} /></div>
     <div className="row" style={{ margin: '-4px 0 8px', gap: 6, alignItems: 'center' }}>
       <button className={'chip nocap' + (extended ? ' on' : '')} onClick={() => { setExtended(v => !v); setBp(''); setEq(''); setShown(40) }}>
-        {extended ? t('Extended catalogue (4,741)') : t('Standard catalogue (1,324)')}
+        {extended ? t('Extended catalogue (4,880)') : t('Standard catalogue (1,324)')}
       </button>
       {extendedLoading && <span className="small dim">{t('Loading…')}</span>}
     </div>

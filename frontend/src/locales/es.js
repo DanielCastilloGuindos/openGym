@@ -426,7 +426,7 @@ export default {
   'GIF': 'GIF',
   'Video': 'Vídeo',
   'Standard catalogue (1,324)': 'Catálogo estándar (1.324)',
-  'Extended catalogue (4,741)': 'Catálogo ampliado (4.741)',
+  'Extended catalogue (4,880)': 'Catálogo ampliado (4.880)',
   'Tips & form': 'Consejos y técnica',
   'Workout view': 'Vista del entrenamiento',
   'Cards': 'Tarjetas',

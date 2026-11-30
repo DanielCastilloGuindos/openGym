@@ -1,5 +1,5 @@
 // The extended catalogue is a browser-loaded, optional catalogue.  It deliberately stays out of
-// the initial bundle: most profiles never need all 4,741 rows, and selected rows are persisted in
+// the initial bundle: most profiles never need all 4,880 rows, and selected rows are persisted in
 // the profile so a routine remains readable offline after it has been chosen once.
 
 export const EXTENDED_ID_PREFIX = 'ext_'

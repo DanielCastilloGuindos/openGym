@@ -62,7 +62,7 @@ as a home-screen app, passkey sign-in, offline support, sync across your phone a
 ## Features
 
 - ⚖️ **Body-weight tracking** — interactive chart with a goal line you set, gains/losses colored by whether they move toward it
-- 🏋️ **Weekly plan** — a routine per weekday, over the **1,324-exercise standard catalogue** plus an optional **4,741-exercise extended catalogue** (searchable, with demos), browsable **by muscle** on a body map
+- 🏋️ **Weekly plan** — a routine per weekday, over the **1,324-exercise standard catalogue** plus an optional **4,880-exercise extended catalogue** (searchable, with demos), browsable **by muscle** on a body map
 - ✨ **Four starter plans** — Push/Pull/Legs, Upper/Lower, Full Body, 5×5; loaded as ordinary routines you can edit, and a routine can be copied in one tap
 - 🗓️ **Reschedule any day** — sick, missed a session, or fewer gym days this week? Move a workout to another day without touching your weekly plan
 - 📅 **Your week starts where you say** — Monday or Sunday, in Settings. The weekly plan, the day strip on Home, the calendar and every "this week" total follow it, so the app reads the way the calendar on your wall does
@@ -268,8 +268,8 @@ see [`scripts/fetch-extended-catalog.py`](scripts/fetch-extended-catalog.py) and
 
 ## Current limitations and priorities
 
-- The extended snapshot is usable, but its legacy committed rows do not yet contain the original
-  Lyfta source slugs; the next refresh will add them and remove the validator warning.
+- The extended snapshot now carries source slugs for all 4,880 rows; 124 rows have no image or
+  video URL and intentionally render without media rather than inventing a fallback source.
 - Health Connect is not part of `main` yet; the old experimental branch only contained a native
   stub, so a real Android permission/write implementation is still needed.
 - The most valuable next product work is reliable offline sync conflict handling, percentage /
@@ -331,7 +331,7 @@ clarification has been requested. openGym does not redistribute them (your insta
 at first run) and does not relicense them. To reuse that media yourself, clear it with the rights
 holder first.
 
-The optional 4,741-row extended catalogue is a separate Lyfta snapshot. Its names, instructions,
+The optional 4,880-row extended catalogue is a separate Lyfta snapshot. Its names, instructions,
 tips and linked media are third-party material with no openGym licence grant asserted; review
 [NOTICE.md](NOTICE.md) before redistributing or using it commercially.
 

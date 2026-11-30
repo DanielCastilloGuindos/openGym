@@ -4,7 +4,7 @@ import { isExtendedExerciseId, mergeExtendedDetails, normalizeExtendedExercise }
 
 /**
  * Promote a lazily loaded row into the profile catalogue before it enters a routine or workout.
- * The full 4,741-row file remains transient; only rows the user actually chooses are synced.
+ * The full 4,880-row file remains transient; only rows the user actually chooses are synced.
  */
 export function rememberExtendedExercise(exercise) {
   const normalized = normalizeExtendedExercise(exercise)

@@ -30,7 +30,7 @@ export function librarySlice(S, equipment, { keep = [], max = MAX_LIBRARY } = {}
   const wanted = (equipment || []).map(x => String(x).toLowerCase());
   // Extended rows are profile-owned snapshots, not part of the server's 160-row global library.
   // They travel beside custom rows and are marked custom so the validator accepts an id the model
-  // was actually shown, without forcing every API job to load the 4,741-row browser asset.
+  // was actually shown, without forcing every API job to load the 4,880-row browser asset.
   const customs = [
     ...(S.customEx || []).map(c => ({ id: c.id, n: c.n, bp: c.bp, tg: null, eq: 'custom', custom: true })),
     ...(S.extendedEx || []).map(e => ({ id: e.id, n: e.n, bp: e.bp, tg: e.tg || null, eq: e.eq || '', extended: true, custom: true })),
