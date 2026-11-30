@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
 import sys
 import time
@@ -144,7 +143,6 @@ def main() -> int:
     if args.limit:
         slugs = slugs[: max(0, args.limit)]
     catalogue, _ = ({}, {}) if args.no_resume else load_checkpoint(args.catalog)
-    existing_ids = {row.get("id") for row in catalogue.values()}
     pending = [slug for slug in slugs if slug not in catalogue]
     build_id = args.build_id or get_build_id()
     print(f"Lyfta slugs: {len(slugs)}; checkpoint rows: {len(catalogue)}; pending: {len(pending)}")
