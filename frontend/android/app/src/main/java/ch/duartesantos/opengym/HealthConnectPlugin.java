@@ -46,7 +46,9 @@ public class HealthConnectPlugin extends Plugin {
             out.put("available", ok);
             call.resolve(out);
         } catch (Exception error) {
-            call.resolve(new JSObject().put("available", false));
+            JSObject out = new JSObject();
+            out.put("available", false);
+            call.resolve(out);
         }
     }
 
