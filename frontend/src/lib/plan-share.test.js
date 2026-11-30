@@ -24,6 +24,17 @@ describe('what survives a shared plan', () => {
     expect(parsed.customEx[0].mediaFrom).toBe('0031')
   })
 
+  it('carries multi-week programme scheduling and remaps routine ids on merge', () => {
+    const source = stateWith({})
+    source.programs = [{ id: 'p1', name: 'Block', startDate: '2026-12-01', status: 'active', weeks: [{ index: 1, kind: 'normal', week: { 1: ['r1'] } }] }]
+    source.activeProgramId = 'p1'
+    const parsed = parsePlan(buildPlanBundle(source, 'Plan'))
+    const target = { routines: [], customEx: [], week: {} }
+    mergePlan(target, parsed)
+    expect(target.programs[0].weeks[0].week[1]).toEqual([target.routines[0].id])
+    expect(target.activeProgramId).toBe(target.programs[0].id)
+  })
+
   it('carries a rest-pause prescription', () => {
     expect(roundTrip({ intensifier: { type: 'restpause', totalReps: 12, restSec: 15 } }).intensifier)
       .toEqual({ type: 'restpause', totalReps: 12, restSec: 15 })

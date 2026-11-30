@@ -116,7 +116,11 @@ export function buildPlanBundle(S, name) {
   // written after are read the same way at the other end.
   const week = {}
   WEEK_DAYS.forEach(d => { if (S.week?.[d]?.length) week[d] = [].concat(S.week[d]) })
-  return { opengym_plan: PLAN_FMT, exported: todayISO(), name: name || '', week, routines, customEx, extendedEx }
+  const programs = (S.programs || []).map(p => ({
+    id: p.id, name: p.name, startDate: p.startDate, status: p.status,
+    weeks: (p.weeks || []).map(w => ({ index: w.index, kind: w.kind, week: w.week || {} }))
+  }))
+  return { opengym_plan: PLAN_FMT, exported: todayISO(), name: name || '', week, routines, customEx, extendedEx, programs, activeProgramId: S.activeProgramId || null }
 }
 
 /**
@@ -161,6 +165,8 @@ export function parsePlan(raw) {
     week: data.week || {},
     customEx,
     extendedEx,
+    programs: Array.isArray(data.programs) ? data.programs : [],
+    activeProgramId: data.activeProgramId || null,
     dropped,
     routineCount: routines.length,
     exerciseCount: routines.reduce((n, r) => n + r.ex.length, 0),
@@ -228,6 +234,22 @@ export function mergePlan(s, bundle, { schedule } = {}) {
       if (ids.length) s.week[d] = ids
     })
   }
+  const programIdMap = {}
+  const programs = (bundle.programs || []).map(program => {
+    const newId = uid()
+    programIdMap[program.id] = newId
+    return {
+    ...program,
+    id: newId,
+    status: program.status === 'completed' ? 'completed' : 'active',
+    weeks: (program.weeks || []).map(w => ({
+      ...w,
+      week: Object.fromEntries(Object.entries(w.week || {}).map(([day, ids]) => [day, [].concat(ids).map(id => ridMap[id]).filter(Boolean)]))
+    }))
+    }
+  })
+  s.programs = [...(s.programs || []), ...programs]
+  if (programs.length && bundle.activeProgramId) s.activeProgramId = programIdMap[bundle.activeProgramId] || s.activeProgramId
   return { routines: bundle.routines.length }
 }
 

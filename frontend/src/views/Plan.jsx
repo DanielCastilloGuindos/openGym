@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { DAYN, weekOrder, weekStartOf, uid, exCount } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
-import { dayAssignSheet, dayAddRoutineSheet, starterPlanSheet, planToolsSheet } from '../sheets.jsx'
+import { dayAssignSheet, dayAddRoutineSheet, starterPlanSheet, planToolsSheet, programSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button } from '../components/ui.jsx'
 import { tappable } from '../lib/use-sheet-keyboard.js'
@@ -40,7 +40,7 @@ export default function Plan() {
   return <>
     <div className="hdr">
       <div><h1>{t('Plan')}</h1><div className="sub">{t('Your weekly routine')}</div></div>
-      <button className="iconbtn" onClick={planToolsSheet} aria-label={t('Share your plan')} title={t('Share your plan')}><Icon name="upload" /></button>
+      <div className="row" style={{ gap: 6 }}><Button size="sm" variant="tinted" onClick={programSheet}>{t('Programme')}</Button><button className="iconbtn" onClick={planToolsSheet} aria-label={t('Share your plan')} title={t('Share your plan')}><Icon name="upload" /></button></div>
     </div>
     {showCoach && <button className="coach-cta" onClick={() => nav('/coach')}>
       <span className="coach-cta-av"><Icon name="sparkles" /></span>
@@ -50,6 +50,10 @@ export default function Plan() {
       </span>
       <Icon name="chevronRight" className="coach-cta-chev" />
     </button>}
+    {S.activeProgramId && (() => {
+      const p = (S.programs || []).find(x => x.id === S.activeProgramId)
+      return p ? <div className="card small" style={{ marginBottom: 14 }}><b>{p.name}</b> · {t('{0} weeks', p.weeks.length)} · {t('active')}</div> : null
+    })()}
 
     <div className="cols"><div>
       <h4 className="sec">{t('Week schedule')}</h4>

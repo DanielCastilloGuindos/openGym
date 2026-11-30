@@ -37,6 +37,7 @@ import { isFav, toggleFav, sortFavouritesFirst } from './lib/favourites.js'
 import { buildSessionEntries } from './lib/session-start.js'
 import { buildCombinedEntries, deriveSessionName } from './lib/session-merge.js'
 import { workoutsOn, backfillStart, backfillEnd, completeBackfill } from './lib/backfill.js'
+import { createProgramFromWeek } from './lib/programs.js'
 import { getExtendedCatalog, getExtendedDetails, isExtendedExerciseId } from './lib/extended-catalog.js'
 import { rememberExtendedDetails, rememberExtendedExercise } from './lib/extended-state.js'
 
@@ -111,6 +112,34 @@ export function loadStarterPlan(planId) {
   toast(t('{0} loaded', PLAN_COPY[planId]().name))
   return true
 }
+
+function ProgramSheet({ close }) {
+  const st = useStore(s => s.S)
+  const [name, setName] = useState('Training block')
+  const [weeks, setWeeks] = useState(4)
+  const [deloadWeek, setDeloadWeek] = useState(0)
+  const save = () => {
+    const program = createProgramFromWeek(st, { name, weeks, deloadWeek })
+    update(s => {
+      s.programs = s.programs || []
+      s.programs.push(program)
+      s.activeProgramId = program.id
+    })
+    close()
+    toast(t('Programme started'))
+  }
+  return <>
+    <h3>{t('New multi-week programme')}</h3>
+    <div className="muted small" style={{ marginBottom: 12 }}>{t('Copies your current weekly plan into a dated block. Existing routines stay unchanged.')}</div>
+    <input className="input" value={name} onChange={e => setName(e.target.value)} placeholder={t('Programme name')} />
+    <div className="row cfgrow" style={{ margin: '12px 0' }}>
+      <Stepper label={t('Weeks')} value={weeks} step={1} decimal={false} onChange={v => setWeeks(Math.max(1, Math.min(52, v)))} />
+      <Stepper label={t('Deload week (0 = none)')} value={deloadWeek} step={1} decimal={false} onChange={v => setDeloadWeek(Math.max(0, Math.min(52, v)))} />
+    </div>
+    <Button variant="primary" onClick={save}>{t('Start programme')}</Button>
+  </>
+}
+export const programSheet = () => ui().openSheet(close => <ProgramSheet close={close} />)
 
 // Intl joins the days the way each language does it — "and" vs "und", "、" in Chinese.
 const dayList = days => new Intl.ListFormat(dateLocale()).format(days.map(d => t(DAYN[d])))
