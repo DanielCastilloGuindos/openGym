@@ -104,7 +104,7 @@ export function buildPlanBundle(S, name) {
   const usedIds = new Set(routines.flatMap(r => r.ex.map(e => e.id)))
   const customEx = (S.customEx || [])
     .filter(c => usedIds.has(c.id))
-    .map(c => ({ id: c.id, n: c.n, bp: c.bp, ...(c.desc ? { desc: c.desc } : {}) }))
+    .map(c => ({ id: c.id, n: c.n, bp: c.bp, ...(c.desc ? { desc: c.desc } : {}), ...(c.mediaFrom ? { mediaFrom: c.mediaFrom } : {}) }))
   const extendedEx = (S.extendedEx || [])
     .filter(e => usedIds.has(e.id))
     .map(normalizeExtendedExercise)
@@ -182,7 +182,7 @@ export function mergePlan(s, bundle, { schedule } = {}) {
     if (same) { exIdMap[c.id] = same.id; return }
     const nid = uid()
     exIdMap[c.id] = nid
-    s.customEx.push({ id: nid, n: c.n, bp: c.bp, ...(c.desc ? { desc: c.desc } : {}) })
+    s.customEx.push({ id: nid, n: c.n, bp: c.bp, ...(c.desc ? { desc: c.desc } : {}), ...(c.mediaFrom ? { mediaFrom: c.mediaFrom } : {}) })
   })
   ;(bundle.extendedEx || []).forEach(ex => {
     const normalized = normalizeExtendedExercise(ex)

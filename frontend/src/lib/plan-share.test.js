@@ -16,6 +16,14 @@ describe('what survives a shared plan', () => {
       .toEqual({ type: 'dropset', count: 2, pct: 20 })
   })
 
+  it('carries a custom exercise catalogue demonstration reference', () => {
+    const source = stateWith({})
+    source.routines[0].ex[0].id = 'cx1'
+    source.customEx = [{ id: 'cx1', n: 'My curl', bp: 'upper arms', mediaFrom: '0031' }]
+    const parsed = parsePlan(buildPlanBundle(source, 'Plan'))
+    expect(parsed.customEx[0].mediaFrom).toBe('0031')
+  })
+
   it('carries a rest-pause prescription', () => {
     expect(roundTrip({ intensifier: { type: 'restpause', totalReps: 12, restSec: 15 } }).intensifier)
       .toEqual({ type: 'restpause', totalReps: 12, restSec: 15 })

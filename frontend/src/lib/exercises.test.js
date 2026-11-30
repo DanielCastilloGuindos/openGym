@@ -24,6 +24,10 @@ describe('exercise media sources', () => {
     expect(gifSrc(ex)).toBe(ex.gif)
     expect(videoSrc(ex)).toBe(ex.video)
   })
+
+  it('resolves a custom exercise demonstration from a catalogue exercise', () => {
+    expect(imgSrc({ mediaFrom: '0031' })).toContain('0031-')
+  })
 })
 
 describe('matchExercise', () => {

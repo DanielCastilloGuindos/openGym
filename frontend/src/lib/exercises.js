@@ -176,9 +176,13 @@ const VIDEO_BASE = ENV.VITE_VIDEO_BASE || CDN_VIDEO_BASE
 const isFullUrl = value => typeof value === 'string'
   && /^(https?:|data:|blob:)/.test(value)
 const source = (base, value) => !value ? '' : isFullUrl(value) ? value : base + value
-export const imgSrc = ex => source(IMG_BASE, ex?.img || '')
-export const gifSrc = ex => source(GIF_BASE, ex?.gif || '')
-export const videoSrc = ex => source(VIDEO_BASE, ex?.video || '')
+const mediaExercise = ex => {
+  const sourceEx = ex?.mediaFrom ? EXIDX[ex.mediaFrom] : null
+  return sourceEx ? { ...sourceEx, ...ex } : ex
+}
+export const imgSrc = ex => source(IMG_BASE, mediaExercise(ex)?.img || '')
+export const gifSrc = ex => source(GIF_BASE, mediaExercise(ex)?.gif || '')
+export const videoSrc = ex => source(VIDEO_BASE, mediaExercise(ex)?.video || '')
 
 // Cardio exercises log time + speed instead of weight × reps.
 export const isCardio = idOrEx => (typeof idOrEx === 'string' ? EXIDX[idOrEx] : idOrEx)?.bp === 'cardio'

@@ -425,6 +425,8 @@ export default {
   'Animation format': 'Formato de animación',
   'Pause': 'Pausar',
   'Resume': 'Reanudar',
+  'Demonstration': 'Demostración',
+  'No demonstration': 'Sin demostración',
   'GIF': 'GIF',
   'Video': 'Vídeo',
   'Standard catalogue (1,324)': 'Catálogo estándar (1.324)',

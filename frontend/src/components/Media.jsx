@@ -24,7 +24,7 @@ export default function Media({ ex, id, compact, minimizable }) {
   const gifSize = useStore(s => s.S.gifSize)
   const mediaType = useStore(s => s.S.mediaType === 'video' ? 'video' : 'gif')
   const update = useStore(s => s.update)
-  const hasStill = !!(ex?.img || ex?.gif)
+  const hasStill = !!(imgSrc(ex) || gifSrc(ex))
   const hasVideo = !!videoSrc(ex)
   useEffect(() => {
     setPlaying(true)
@@ -70,6 +70,7 @@ export default function Media({ ex, id, compact, minimizable }) {
 }
 
 export function Thumb({ ex }) {
-  if (!ex.img) return <div className="thumb thumb-x"><Icon name="dumbbell" /></div>
-  return <img className="thumb" loading="lazy" decoding="async" draggable={false} src={imgSrc(ex)} alt="" />
+  const img = imgSrc(ex)
+  if (!img) return <div className="thumb thumb-x"><Icon name="dumbbell" /></div>
+  return <img className="thumb" loading="lazy" decoding="async" draggable={false} src={img} alt="" />
 }
