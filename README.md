@@ -270,8 +270,8 @@ see [`scripts/fetch-extended-catalog.py`](scripts/fetch-extended-catalog.py) and
 
 - The extended snapshot now carries source slugs for all 4,880 rows; 124 rows have no image or
   video URL and intentionally render without media rather than inventing a fallback source.
-- Health Connect is not part of `main` yet; the old experimental branch only contained a native
-  stub, so a real Android permission/write implementation is still needed.
+- Health Connect is Android-only and optional: the app needs the Health Connect provider and the
+  user must grant its permissions before workout and body-weight writes can succeed.
 - The most valuable next product work is reliable offline sync conflict handling, percentage /
   training-max programming, multi-week programmes, custom exercise images and a real workout-timer
   pause. See [ROADMAP.md](ROADMAP.md) for the full list.
