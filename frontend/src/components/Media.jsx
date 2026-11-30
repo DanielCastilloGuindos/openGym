@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { imgSrc, gifSrc } from '../lib/exercises.js'
+import { useEffect, useRef, useState } from 'react'
+import { imgSrc, gifSrc, videoSrc } from '../lib/exercises.js'
 import { useStore } from '../store/useStore.js'
 import { t, exerciseNameFor } from '../lib/i18n.js'
 import Icon from './Icon.jsx'
@@ -19,23 +19,42 @@ export default function Media({ ex, id, compact, minimizable }) {
   // on a white block. Now the still stands in for the animation, a neutral tile stands in for
   // both, and a tap tries again — no text, so nothing new to translate.
   const [failed, setFailed] = useState(null)
+  const [videoFailed, setVideoFailed] = useState(false)
+  const videoRef = useRef(null)
   const gifSize = useStore(s => s.S.gifSize)
+  const mediaType = useStore(s => s.S.mediaType === 'video' ? 'video' : 'gif')
   const update = useStore(s => s.update)
-  if (!ex.gif) return null
+  const hasStill = !!(ex?.img || ex?.gif)
+  const hasVideo = !!videoSrc(ex)
+  useEffect(() => {
+    setPlaying(true)
+    setFailed(null)
+    setVideoFailed(false)
+  }, [ex?.id])
+  if (!ex || (!hasStill && !hasVideo)) return null
   if (minimizable && gifSize === 'off') return null
   const mini = minimizable && gifSize === 'mini'
   const toggleSize = e => { e.stopPropagation(); update(s => { s.gifSize = mini ? 'full' : 'mini' }) }
   const showGif = playing && failed == null
-  const onError = () => setFailed(showGif ? 'gif' : 'all')
+  const showVideo = mediaType === 'video' && hasVideo && !videoFailed && failed !== 'all'
+  const onError = () => setFailed(showGif && hasStill ? 'gif' : 'all')
   const onTap = () => {
     if (failed) { setFailed(null); setPlaying(true); return }
+    if (showVideo && videoRef.current) {
+      if (videoRef.current.paused) videoRef.current.play().catch(() => {})
+      else videoRef.current.pause()
+      setPlaying(!videoRef.current.paused)
+      return
+    }
     setPlaying(p => !p)
   }
   return (
     <div className={'exmedia' + (compact ? ' compact' : '') + (mini ? ' mini' : '') + (failed === 'all' ? ' broken' : '')} id={id} onClick={onTap}>
       {failed === 'all'
         ? <div className="exmedia-x"><Icon name="dumbbell" /></div>
-        : <img decoding="async" draggable={false} src={showGif ? gifSrc(ex) : imgSrc(ex)} alt={exerciseNameFor(ex)} onError={onError} />}
+        : showVideo
+          ? <video ref={videoRef} autoPlay loop muted playsInline src={videoSrc(ex)} onError={() => { setVideoFailed(true); if (!hasStill) setFailed('all') }} />
+          : <img decoding="async" draggable={false} src={showGif && ex.gif ? gifSrc(ex) : imgSrc(ex)} alt={exerciseNameFor(ex)} onError={onError} />}
       {minimizable && (
         <button className="giftoggle" onClick={toggleSize}>
           <Icon name={mini ? 'expand' : 'minimize'} />{mini ? t('Expand') : t('Minimize')}

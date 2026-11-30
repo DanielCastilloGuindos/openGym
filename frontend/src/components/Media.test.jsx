@@ -71,4 +71,27 @@ describe('Media gifSize', () => {
     expect(host.querySelector('.exmedia img')).toBeTruthy()
     expect(host.querySelector('.exmedia.mini')).toBeFalsy()
   })
+
+  it('uses an extended exercise video when video format is selected', () => {
+    mocks.S = { gifSize: 'full', mediaType: 'video' }
+    mount({ ex: { ...EX, id: 'ext_video', video: 'https://example.test/bench.mp4' } })
+    expect(host.querySelector('.exmedia video')).toBeTruthy()
+    expect(host.querySelector('.exmedia img')).toBeFalsy()
+  })
+
+  it('falls back from a failed video to the still image', () => {
+    mocks.S = { gifSize: 'full', mediaType: 'video' }
+    mount({ ex: { ...EX, id: 'ext_video', video: 'https://example.test/bench.mp4' } })
+    act(() => { host.querySelector('.exmedia video').dispatchEvent(new Event('error')) })
+    expect(host.querySelector('.exmedia video')).toBeFalsy()
+    expect(host.querySelector('.exmedia img')).toBeTruthy()
+  })
+
+  it('renders video-only exercises and shows a neutral tile if the video fails', () => {
+    mocks.S = { gifSize: 'full', mediaType: 'video' }
+    mount({ ex: { id: 'ext_video_only', n: 'video only', video: 'https://example.test/only.mp4' } })
+    expect(host.querySelector('.exmedia video')).toBeTruthy()
+    act(() => { host.querySelector('.exmedia video').dispatchEvent(new Event('error')) })
+    expect(host.querySelector('.exmedia-x')).toBeTruthy()
+  })
 })

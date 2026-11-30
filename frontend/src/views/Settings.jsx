@@ -278,8 +278,12 @@ export default function Settings() {
         <Segmented className="seg-inline"
           options={[{ value: 'full', label: t('Full') }, { value: 'mini', label: t('Small') }, { value: 'off', label: t('Hidden') }]}
           value={S.gifSize === 'mini' || S.gifSize === 'off' ? S.gifSize : 'full'}
-          onChange={v => update(s => { s.gifSize = v })} />
+           onChange={v => update(s => { s.gifSize = v })} />
       </Row>
+      <SelectRow icon="play" iconTint="var(--blue)" title={t('Animation format')}
+        value={S.mediaType === 'video' ? 'video' : 'gif'}
+        onChange={v => update(s => { s.mediaType = v })}
+        options={[{ value: 'gif', label: t('GIF') }, { value: 'video', label: t('Video') }]} />
       <Row icon="bell" iconTint="var(--pink)" title={t('Sounds')}>
         <Switch checked={!!S.sound} onChange={v => update(s => { s.sound = v })} />
       </Row>

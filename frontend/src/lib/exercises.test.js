@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { matchExercise, normalizeStr } from './exercises.js'
+import { gifSrc, imgSrc, matchExercise, normalizeStr, videoSrc } from './exercises.js'
 import { _setLangState } from './i18n-core.js'
 
 describe('normalizeStr', () => {
@@ -14,6 +14,15 @@ describe('normalizeStr', () => {
     expect(normalizeStr('SUPINO INCLINADO COM HALTERES')).toBe('supino inclinado com halteres')
     expect(normalizeStr('Tríceps & Panturrilhas')).toBe('triceps & panturrilhas')
     expect(normalizeStr('Quadríceps / Glúteos')).toBe('quadriceps / gluteos')
+  })
+})
+
+describe('exercise media sources', () => {
+  it('leaves absolute extended-catalogue URLs untouched', () => {
+    const ex = { img: 'https://example.test/a.jpg', gif: 'https://example.test/a.gif', video: 'https://example.test/a.mp4' }
+    expect(imgSrc(ex)).toBe(ex.img)
+    expect(gifSrc(ex)).toBe(ex.gif)
+    expect(videoSrc(ex)).toBe(ex.video)
   })
 })
 
