@@ -9,6 +9,7 @@ import { loadRemote, chooseLocal, forgetRemote, connect } from '../lib/remote.js
 import { loadCoachDevice, saveCoachDevice, coachDeviceSettings } from '../lib/coach-device.js'
 
 import { WC_DEFAULT } from '../lib/workout-controls.js'
+import { mergeSyncStates } from '../lib/sync-merge.js'
 
 const KEY = 'gym_state_v1'
 export const DEF = {
@@ -96,6 +97,14 @@ export function restoredStateFor(local, remote, dirty = false) {
 export const useStore = create((set, get) => {
   let pushTm = null
   let saveTm = null
+  let pushInFlight = false
+  let pushAgain = false
+
+  const setRemoteRev = rev => {
+    const n = Math.max(0, Number(rev) || 0)
+    localStorage.setItem('gym_remote_rev', String(n))
+    set({ remoteRev: n })
+  }
 
   initReminderSync(() => get().S)
 
@@ -136,6 +145,9 @@ export const useStore = create((set, get) => {
       get().pushState()
     }
   })
+  if (typeof window !== 'undefined') window.addEventListener('online', () => {
+    if (localStorage.getItem('gym_dirty') === '1') get().pushState()
+  })
 
   // Everything a sign-out leaves behind on this device, whichever way it was triggered.
   const clearLocalSession = () => {
@@ -148,6 +160,7 @@ export const useStore = create((set, get) => {
 
   return {
     S: (() => { const s = loadState(); registerCustom(s.customEx); return s })(),
+    remoteRev: (() => { try { return Number(localStorage.getItem('gym_remote_rev')) || 0 } catch { return 0 } })(),
     user: (() => { try { return JSON.parse(localStorage.getItem('gym_user')) || null } catch { return null } })(),
     ready: false,
     /* Instance capabilities from GET /api/config. `config.coach` is present only when the owner
@@ -206,16 +219,48 @@ export const useStore = create((set, get) => {
     async pushState() {
       if (!get().user) return
       clearTimeout(pushTm)
-      try { await api('/api/data', { method: 'PUT', body: JSON.stringify({ state: get().S }) }); localStorage.removeItem('gym_dirty') }
-      catch (e) { localStorage.setItem('gym_dirty', '1') }
+      if (pushInFlight) { pushAgain = true; return }
+      pushInFlight = true
+      const snapshot = clone(get().S)
+      const baseRev = get().remoteRev || 0
+      try {
+        const result = await api('/api/data', { method: 'PUT', body: JSON.stringify({ state: snapshot, baseRev }) })
+        setRemoteRev(result.rev || baseRev)
+        const current = get().S
+        if (current._ts === snapshot._ts) {
+          current._rev = result.rev || baseRev
+          localStorage.setItem(KEY, JSON.stringify(current))
+          localStorage.removeItem('gym_dirty')
+        } else {
+          localStorage.setItem('gym_dirty', '1')
+          pushAgain = true
+        }
+      } catch (e) {
+        if (e.status === 409 && e.data?.state) {
+          const merged = mergeSyncStates(get().S, e.data.state)
+          merged._rev = Number(e.data.rev) || 0
+          setRemoteRev(e.data.rev)
+          persist(merged, false)
+          localStorage.setItem('gym_dirty', '1')
+          pushAgain = true
+        } else localStorage.setItem('gym_dirty', '1')
+      } finally {
+        pushInFlight = false
+        if (pushAgain) {
+          pushAgain = false
+          pushTm = setTimeout(() => get().pushState(), 0)
+        }
+      }
     },
     async pullState() {
       try {
-        const { state } = await api('/api/data')
+        const { state, rev } = await api('/api/data')
+        setRemoteRev(rev || state?._rev || 0)
         const S = get().S
         const dirty = localStorage.getItem('gym_dirty') === '1'
         const restored = restoredStateFor(S, state, dirty)
         if (restored) {
+          restored._rev = rev || state?._rev || 0
           persist(restored, false)
         } else if (hasData(S)) { await get().pushState() }
       } catch (e) { /* offline — keep local */ }

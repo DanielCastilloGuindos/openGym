@@ -757,8 +757,8 @@ const routes = {
     if (!user) return json(res, 401, { error: 'not signed in' });
     try {
       const state = JSON.parse(fs.readFileSync(stateFile(user.id), 'utf8'));
-      json(res, 200, { state });
-    } catch { json(res, 200, { state: null }); }
+       json(res, 200, { state, rev: Number(state._rev) || 0 });
+    } catch { json(res, 200, { state: null, rev: 0 }); }
   },
 
   'PUT /api/data': async (req, res) => {
@@ -766,9 +766,18 @@ const routes = {
     if (!user) return json(res, 401, { error: 'not signed in' });
     const body = await readBody(req);
     if (!body.state || typeof body.state !== 'object') return json(res, 400, { error: 'state required' });
+    const current = fs.existsSync(stateFile(user.id))
+      ? JSON.parse(fs.readFileSync(stateFile(user.id), 'utf8'))
+      : null;
+    const currentRev = Number(current?._rev) || 0;
+    const baseRev = body.baseRev == null ? null : Number(body.baseRev);
+    if (baseRev != null && baseRev !== currentRev) {
+      return json(res, 409, { error: 'state conflict', state: current, rev: currentRev });
+    }
     delete body.state.active;              // in-progress workouts stay device-local
+    body.state._rev = currentRev + 1;
     atomicWrite(stateFile(user.id), JSON.stringify(body.state));
-    json(res, 200, { ok: true, ts: body.state._ts || null });
+    json(res, 200, { ok: true, ts: body.state._ts || null, rev: body.state._rev });
   },
 
   'GET /api/push/public-key': async (req, res) => json(res, 200, { key: vapid.publicKey }),
