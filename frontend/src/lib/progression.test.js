@@ -528,6 +528,21 @@ describe('policy "off"', () => {
   })
 })
 
+describe('percentage progression', () => {
+  it('prescribes a rounded percentage of a manual training max', () => {
+    const cfg = { id: LIFT, sets: 3, reps: 5, prog: 'percentage', trainingMax: 101, percentage: 80 }
+    const p = nextPrescription({ unit: 'kg', workouts: [] }, cfg, {})
+    expect(p.kind).toBe('percentage')
+    expect(p.weight).toBe(80)
+    expect(p.reps).toBe(5)
+  })
+
+  it('holds safely when the training max is missing', () => {
+    const cfg = { id: LIFT, sets: 3, reps: 5, prog: 'percentage', percentage: 80 }
+    expect(nextPrescription({ unit: 'kg', workouts: [] }, cfg, {}).kind).toBe('hold')
+  })
+})
+
 describe('sessionsFor', () => {
   it('skips workouts where the exercise was never actually logged', () => {
     const S = {

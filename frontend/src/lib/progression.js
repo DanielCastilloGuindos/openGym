@@ -21,11 +21,11 @@ import { EXIDX } from './exercises.js'
 import { isWarmupRow } from './workout-model.js'
 import { normalizeRepRange } from './rep-range.js'
 
-export const POLICIES = ['off', 'linear', 'greyskull', 'double', 'time']
+export const POLICIES = ['off', 'linear', 'greyskull', 'double', 'percentage', 'time']
 
 // Which policies can sensibly drive which logging mode.
 export const POLICIES_FOR = {
-  reps: ['off', 'linear', 'greyskull', 'double'],
+  reps: ['off', 'linear', 'greyskull', 'double', 'percentage'],
   time: ['off', 'time'],
   cardio: ['off']
 }
@@ -35,6 +35,7 @@ export const POLICY_NAME = {
   linear: 'Linear progression',
   greyskull: 'Greyskull LP',
   double: 'Double progression',
+  percentage: 'Percentage of training max',
   time: 'Add time'
 }
 export const POLICY_DESC = {
@@ -42,6 +43,7 @@ export const POLICY_DESC = {
   linear: 'Hit every rep in every set and the weight goes up. Repeated misses trigger a deload.',
   greyskull: 'Two straight sets plus a final set taken to failure. Beat the target on that set and the weight goes up — double if you double the reps. One failure resets 10 %.',
   double: 'Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom.',
+  percentage: 'Use a fixed percentage of the training max for this exercise.',
   time: 'Hold every set for the full duration and the target goes up.'
 }
 
@@ -58,6 +60,18 @@ export function isValidDeloadFactor(value) {
 }
 export function deloadFactorOf(cfg) {
   return isValidDeloadFactor(cfg?.deloadFactor) ? Number(cfg.deloadFactor) : DELOAD_FACTOR
+}
+
+export function trainingMaxOf(cfg, routine) {
+  const raw = cfg?.trainingMax ?? cfg?.tm ?? routine?.trainingMax ?? routine?.tm
+  const value = Number(raw)
+  return Number.isFinite(value) && value > 0 ? value : null
+}
+
+export function percentageOf(cfg, routine) {
+  const raw = cfg?.percentage ?? routine?.percentage ?? 100
+  const value = Number(raw)
+  return Number.isFinite(value) && value > 0 && value <= 100 ? value : null
 }
 
 // Epley uses the reps performed by one side for unilateral work. Callers pass the stored total
@@ -298,6 +312,16 @@ export function nextPrescription(S, cfg, routine) {
     ? (cfg.inc > 0 ? cfg.inc : DEFAULT_SEC_INCREMENT)
     : weightIncrement(cfg, unit)
   if (policy === 'off') return { policy, kind: 'off' }
+
+  if (policy === 'percentage') {
+    const tm = trainingMaxOf(cfg, routine)
+    const pct = percentageOf(cfg, routine)
+    if (isBw(cfg) || !tm || !pct) {
+      return { policy, kind: 'hold', reps: cfg.reps, why: ['Set a positive training max and percentage to calculate this load.'] }
+    }
+    const weight = snapWeight(tm * pct / 100, inc)
+    return { policy, kind: 'percentage', weight, reps: cfg.reps, why: ['{0}% of a {1} {2} training max.', pct, tm, unit] }
+  }
 
   const sessions = sessionsFor(S, cfg.id, cfg).filter(s => s.mode === mode)
   const last = sessions[sessions.length - 1]

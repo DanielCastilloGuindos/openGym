@@ -1096,7 +1096,7 @@ export const equipmentProfileSheet = profile => ui().openSheet(close => <Equipme
 const progressionStepOf = (c, mode, ex, unit) =>
   c.inc >= 0 ? c.inc : (mode === 'time' ? 5 : defaultIncrement(ex.id, unit))
 const progressionStepIsValid = (step, policy) =>
-  policy === 'off' || (Number.isFinite(step) && step > 0)
+  policy === 'off' || policy === 'percentage' || (Number.isFinite(step) && step > 0)
 
 function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide }) {
   const options = POLICIES_FOR[mode] || ['off']
@@ -1124,9 +1124,14 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide }) {
     </div>
     <div className="small dim" style={{ marginBottom: active === 'off' ? 18 : 10 }}>{t(POLICY_DESC[active])}</div>
     {active !== 'off' && <div className="row cfgrow" style={{ marginBottom: 18 }}>
-      <Stepper label={mode === 'time' ? t('Step (seconds)') : t('Step ({0})', unit)} value={inc}
+      {active === 'percentage' ? <>
+        <Stepper label={t('Training max ({0})', unit)} value={c.trainingMax || c.weight || 0} step={mode === 'time' ? 5 : 1.25} decimal
+          onChange={v => setC(x => ({ ...x, trainingMax: v }))} />
+        <Stepper label={t('Percentage')} value={c.percentage || 100} step={5} decimal={false}
+          onChange={v => setC(x => ({ ...x, percentage: Math.max(1, Math.min(100, Number(v) || 100)) }))} />
+      </> : <Stepper label={mode === 'time' ? t('Step (seconds)') : t('Step ({0})', unit)} value={inc}
         step={mode === 'time' ? 5 : 1.25} decimal={mode !== 'time'} invalid={invalid} className={invalid ? 'invalid' : ''}
-        onChange={v => setC(x => ({ ...x, inc: v }))} />
+        onChange={v => setC(x => ({ ...x, inc: v }))} />}
       {active === 'double' && <>
         {/* The draft stays as typed: normalising on every keystroke turned "12" into 92 (the
             "1" was pulled above the lower bound first). Save and the engine normalise anyway. */}
@@ -1180,6 +1185,12 @@ function ExConfig({ ex, existing, onSave, onDelete, close, routine, initial }) {
     const prog = {}
     if (c.prog) prog.prog = c.prog
     if (c.inc > 0) prog.inc = c.inc
+    if (activePolicy === 'percentage') {
+      const tm = Number(c.trainingMax)
+      const pct = Number(c.percentage)
+      if (tm > 0) prog.trainingMax = tm
+      if (pct > 0 && pct <= 100) prog.percentage = pct
+    }
     // Epley deloading is configurable per occurrence, but the default stays omitted so older
     // plans retain their compact shape and keep the existing 90% behaviour.
     if (mode === 'reps' && !bw && (activePolicy === 'linear' || activePolicy === 'double')) {
