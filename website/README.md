@@ -26,7 +26,7 @@ reveals, the demo iframe (injected only once the frame is on screen, and never
 below 700 px, where the CSS swaps it for an "open it full-screen" card), and the
 two things that come from the public gitlab.com API at view time — the star/issue
 counts and the About page's release timeline. Those two URLs pointed at
-api.github.com until that account was suspended; they go back once it is restored.
+      gitlab.com and stay there because GitLab is the CI/release source for the published site.
 
 `api.html` is the one **generated** file in here: `node scripts/build-api-docs.mjs`
 rewrites it from `../api/openapi.yaml`. Edit the spec, re-run the script, commit both —

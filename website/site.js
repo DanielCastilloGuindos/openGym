@@ -226,8 +226,7 @@ function panel({ opener, panelEl, flag, closeBtn }) {
 })()
 
 /* ------------------------------------------------------- repo counts (nav + specs)
-   Points at gitlab.com while the GitHub account is suspended; switch the two API URLs
-   back to api.github.com once it is restored.
+   These counts intentionally come from the GitLab project, which is the CI/release source.
 
    The cache keys carry a _gl suffix: a visitor with a still-warm sessionStorage entry
    from the gitea era would otherwise be read with the old field names and show NaN. */
