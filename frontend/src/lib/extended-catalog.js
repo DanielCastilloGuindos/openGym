@@ -74,6 +74,11 @@ export function normalizeExtendedExercise(raw) {
   }
 }
 
+export function mergeExtendedDetails(exercise, details) {
+  if (!exercise || !details || typeof details !== 'object') return normalizeExtendedExercise(exercise)
+  return normalizeExtendedExercise({ ...exercise, ...details })
+}
+
 let extendedPromise = null
 let extendedCatalog = null
 let extendedDetails = null

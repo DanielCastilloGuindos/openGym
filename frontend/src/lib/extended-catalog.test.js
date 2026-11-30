@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { allExercises, EXIDX, exOr, isBodyweightEq, isCardio, registerExtended } from './exercises.js'
-import { normalizeExtendedExercise } from './extended-catalog.js'
+import { mergeExtendedDetails, normalizeExtendedExercise } from './extended-catalog.js'
 
 const ROW = {
   id: 'ext_test_catalog',
@@ -20,6 +20,11 @@ describe('extended exercise catalogue', () => {
       primaries: ['quadriceps'],
       source: 'lyfta',
     })
+  })
+
+  it('merges fetched instructions into the persisted exercise shape', () => {
+    expect(mergeExtendedDetails(ROW, { st: ['Step one'], tips: ['Keep control'], overview: 'A guide' }))
+      .toMatchObject({ st: ['Step one'], tips: ['Keep control'], overview: 'A guide' })
   })
 
   it('resolves a selected extended row through the same id index as built-ins', () => {

@@ -38,7 +38,7 @@ import { buildSessionEntries } from './lib/session-start.js'
 import { buildCombinedEntries, deriveSessionName } from './lib/session-merge.js'
 import { workoutsOn, backfillStart, backfillEnd, completeBackfill } from './lib/backfill.js'
 import { getExtendedCatalog, getExtendedDetails, isExtendedExerciseId } from './lib/extended-catalog.js'
-import { rememberExtendedExercise } from './lib/extended-state.js'
+import { rememberExtendedDetails, rememberExtendedExercise } from './lib/extended-state.js'
 
 const S = () => useStore.getState().S
 const update = (...a) => useStore.getState().update(...a)
@@ -633,7 +633,11 @@ function ExerciseDetail({ ex, close }) {
   useEffect(() => {
     if (!isExtendedExerciseId(ex?.id)) return
     rememberExtendedExercise(ex)
-    getExtendedDetails(ex.id).then(info => { if (info) setExtendedInfo(info) })
+    getExtendedDetails(ex.id).then(info => {
+      if (!info) return
+      setExtendedInfo(info)
+      rememberExtendedDetails(ex.id, info)
+    })
   }, [ex?.id])
   const steps = instrFor(ex).length ? instrFor(ex) : (extendedInfo?.st || [])
   const flipFav = () => {

@@ -1,6 +1,6 @@
 import { useStore } from '../store/useStore.js'
 import { registerExtended } from './exercises.js'
-import { isExtendedExerciseId, normalizeExtendedExercise } from './extended-catalog.js'
+import { isExtendedExerciseId, mergeExtendedDetails, normalizeExtendedExercise } from './extended-catalog.js'
 
 /**
  * Promote a lazily loaded row into the profile catalogue before it enters a routine or workout.
@@ -18,4 +18,19 @@ export function rememberExtendedExercise(exercise) {
     })
   }
   return normalized
+}
+
+/** Persist fetched instructions/tips on the selected row so detail sheets work offline later. */
+export function rememberExtendedDetails(id, details) {
+  const current = useStore.getState().S.extendedEx?.find(item => item.id === id)
+  const next = mergeExtendedDetails(current, details)
+  if (!next) return null
+  registerExtended([next])
+  useStore.getState().update(state => {
+    state.extendedEx = state.extendedEx || []
+    const index = state.extendedEx.findIndex(item => item.id === id)
+    if (index >= 0) state.extendedEx[index] = next
+    else state.extendedEx.push(next)
+  })
+  return next
 }
