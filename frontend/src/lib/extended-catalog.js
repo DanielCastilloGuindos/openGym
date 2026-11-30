@@ -4,6 +4,16 @@
 
 export const EXTENDED_ID_PREFIX = 'ext_'
 
+// Small, generated-at-review-time vocabulary used by Settings before the lazy catalogue is
+// opened.  Keeping the list here avoids importing the 1.2 MB JSON into the initial bundle.
+export const EXTENDED_EQUIPMENT = [
+  'assisted', 'band', 'barbell', 'battling rope', 'body weight', 'bosu ball', 'cable',
+  'dumbbell', 'ez barbell', 'hammer', 'kettlebell', 'leverage machine', 'medicine ball',
+  'olympic barbell', 'power sled', 'resistance band', 'roll', 'rollball', 'rope',
+  'sled machine', 'smith machine', 'stability ball', 'stick', 'suspension', 'trap bar',
+  'vibrate plate', 'weighted', 'wheel roller',
+]
+
 const BODY_PARTS = {
   biceps: 'upper arms',
   triceps: 'upper arms',

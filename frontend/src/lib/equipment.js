@@ -1,11 +1,13 @@
 import { t } from './i18n.js'
 import { EXDB } from './exercises-data.js'
+import { EXTENDED_EQUIPMENT } from './extended-catalog.js'
 
 // Every equipment value present in the catalogue, most common first — this becomes the
 // checklist Settings shows when you build a profile.
 export const ALL_EQUIPMENT = (() => {
   const c = {}
   EXDB.forEach(e => { if (e.eq) c[e.eq] = (c[e.eq] || 0) + 1 })
+  EXTENDED_EQUIPMENT.forEach(eq => { if (!c[eq]) c[eq] = 0 })
   return Object.keys(c).sort((a, b) => c[b] - c[a] || (a < b ? -1 : 1))
 })()
 
