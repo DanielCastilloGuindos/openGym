@@ -8,7 +8,7 @@
 //  2. A clean, printable page (Save as PDF) where a single exercise never splits across
 //     a page break — each exercise, and each routine that fits, stays in one place.
 
-import { EXIDX, isBodyweightEq, isExtendedExerciseId, registerExtended } from './exercises.js'
+import { EXIDX, isBodyweightEq, isExtendedExerciseId, registerExtended, standardEquivalent } from './exercises.js'
 import { normalizeExtendedExercise } from './extended-catalog.js'
 import { modeOf, fmtSec, isBw, isPerSide, sideReps, MAX_PLANNED_WARMUPS } from './history.js'
 import { deriveSessionName } from './session-merge.js'
@@ -187,6 +187,11 @@ export function mergePlan(s, bundle, { schedule } = {}) {
   ;(bundle.extendedEx || []).forEach(ex => {
     const normalized = normalizeExtendedExercise(ex)
     if (!normalized) return
+    const standard = standardEquivalent(normalized)
+    if (standard) {
+      exIdMap[normalized.id] = standard.id
+      return
+    }
     const same = s.extendedEx.find(x => x.id === normalized.id)
       || s.extendedEx.find(x => (x.n || '').toLowerCase() === normalized.n.toLowerCase() && x.bp === normalized.bp)
     if (same) exIdMap[normalized.id] = same.id

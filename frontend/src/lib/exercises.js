@@ -25,6 +25,20 @@ const catalogueExercise = ex => {
 
 export const CATALOGUE = EXDB.map(catalogueExercise)
 
+const catalogueNameKey = value => String(value || '')
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, ' ')
+  .trim()
+
+/** Exact-name matches use the canonical standard row; differently named Lyfta rows remain variants. */
+export function standardEquivalent(exercise) {
+  const key = catalogueNameKey(exercise?.nameEn || exercise?.n)
+  if (!key) return null
+  return CATALOGUE.find(candidate => catalogueNameKey(candidate.nameEn || candidate.n) === key) || null
+}
+
 // The generated dataset already supplies secondary muscles for most exercises. Keep the
 // handful of conservative catalogue additions that are useful to the muscle map here so a
 // dataset refresh does not erase them. Values follow the dataset's existing alias vocabulary.

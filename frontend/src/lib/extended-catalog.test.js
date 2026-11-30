@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allExercises, EXIDX, exOr, isBodyweightEq, isCardio, registerExtended } from './exercises.js'
+import { allExercises, EXIDX, exOr, isBodyweightEq, isCardio, registerExtended, standardEquivalent } from './exercises.js'
 import { mergeExtendedDetails, normalizeExtendedExercise } from './extended-catalog.js'
 
 const ROW = {
@@ -38,5 +38,10 @@ describe('extended exercise catalogue', () => {
     expect(isBodyweightEq(ROW.id)).toBe(true)
     expect(isCardio(cardio.id)).toBe(true)
     expect(allExercises({ customEx: [] }).some(ex => ex.id === ROW.id)).toBe(true)
+  })
+
+  it('maps an exact duplicate name to the standard catalogue while preserving variants', () => {
+    expect(standardEquivalent({ n: 'Barbell Curl' })?.id).toBe('0031')
+    expect(standardEquivalent({ n: 'Barbell Curl — Lyfta variant' })).toBeNull()
   })
 })

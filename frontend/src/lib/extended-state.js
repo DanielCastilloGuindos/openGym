@@ -1,5 +1,5 @@
 import { useStore } from '../store/useStore.js'
-import { registerExtended } from './exercises.js'
+import { registerExtended, standardEquivalent } from './exercises.js'
 import { isExtendedExerciseId, mergeExtendedDetails, normalizeExtendedExercise } from './extended-catalog.js'
 
 /**
@@ -9,6 +9,8 @@ import { isExtendedExerciseId, mergeExtendedDetails, normalizeExtendedExercise }
 export function rememberExtendedExercise(exercise) {
   const normalized = normalizeExtendedExercise(exercise)
   if (!normalized || !isExtendedExerciseId(normalized.id)) return exercise
+  const standard = standardEquivalent(normalized)
+  if (standard) return standard
   registerExtended([normalized])
   const store = useStore.getState()
   if (!store.S.extendedEx?.some(item => item.id === normalized.id)) {
