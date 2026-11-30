@@ -44,7 +44,7 @@ No account on someone else's server, no subscription, no ads. Just `docker compo
 
 <div align="center">
 
-### [🌐 opengym.duarte-santos.ch](https://opengym.duarte-santos.ch) · [📦 Source on GitLab](https://gitlab.com/DuarteSantos8/opengym)
+### [🌐 opengym.duarte-santos.ch](https://opengym.duarte-santos.ch) · [📦 Source on GitHub](https://github.com/DanielCastilloGuindos/openGym) · [GitLab CI/releases](https://gitlab.com/DuarteSantos8/opengym)
 
 Screenshots, docs and the APK download live on the site.<br>
 <sub>Want to poke at it first? The <a href="https://opengym.duarte-santos.ch/demo/">in-browser
@@ -98,7 +98,7 @@ as a home-screen app, passkey sign-in, offline support, sync across your phone a
 - 🔑 **Passkeys, not passwords** — Face ID / Touch ID / fingerprint login; each profile keeps its own data, synced across devices. Sign-ins last 90 days by default (configurable), and “sign out everywhere” in Settings ends every session on every device at once
 - 🛠️ **Admin dashboard** (optional) — for whoever runs the instance: who's training right now, per-user history, disable accounts, invite-only signup, and an **activity log** of sign-ins, failed attempts and admin actions. Off by default, so a fresh instance stays open with no admin
 - 🎨 **Designed, not assembled** — light/dark themes and 8 accent colors saved to your profile, over a hand-drawn icon set instead of emoji, so it looks the same on every phone
-- 🌍 **14 languages** — full UI translation (EN, DE, ES, FR, IT, PT (Portugal), PT (Brazil), PL, TR, RU, ZH, KO, HI, TH, HU); exercise instructions localized in 12 of them and built-in exercise names shown bilingually in PT-BR and HU, all loaded on demand so the app stays fast
+- 🌍 **15 languages** — full UI translation (EN, DE, ES, FR, IT, PT (Portugal), PT (Brazil), PL, TR, RU, ZH, KO, HI, TH, HU); exercise instructions localized in 12 of them and built-in exercise names shown bilingually in PT-BR and HU, all loaded on demand so the app stays fast
 - 📥 **Bring your history with you** — import from **FitNotes** (Android and iOS), **Strong** and **Hevy** (CSV or directly with a [Hevy Pro API key](https://hevy.com/settings?developer)), or body weight straight out of an **Apple Health** export. Exercise names are matched against the library and anything unrecognised becomes one of your own exercises, so nothing in the file is dropped
 - 📦 **Yours to keep** — one-tap JSON export/import, guest mode, **no telemetry**; switching kg ↔ lb offers to convert every stored number
 - 🤖 **Ask an AI about your training** (optional) — an [MCP server](mcp/README.md) lets a client like Claude Desktop or Cursor read your history in your own words: *"what did I bench last week?"*. Read-only, spawned locally by the client, nothing leaves your box. Not in the Docker build — if you don't use an AI assistant, it isn't there
@@ -129,8 +129,9 @@ the exercise media (~140 MB) once.
 > commercially or not, means clearing it with the rights holder — see [NOTICE.md](NOTICE.md).
 
 The picker and Library start with the 1,324-row standard catalogue. The optional extended catalogue
-is loaded on demand; only extended exercises you actually choose are copied into your profile, so
-plans, history, exports and offline use do not depend on the full remote catalogue being available.
+is bundled as a public asset and loaded on demand; only extended exercises you actually choose are
+copied into your profile, so plans, history, exports and offline use do not depend on the full
+catalogue being loaded in memory.
 The extended snapshot and its separate provenance warning are documented in [NOTICE.md](NOTICE.md).
  Prefer building the images yourself instead of pulling from
 GitLab's registry? Drop the `pull` step and run `docker compose up -d --build` — you don't need Node or
@@ -178,7 +179,7 @@ The full HTTP API is documented as an OpenAPI spec in [`api/openapi.yaml`](api/o
 ## Your data
 
 Lives in `./data` on your host: `db.json` (profiles + public passkeys), `state-<user>.json`
-(each user's plan, workouts, body weight, settings), `audit.log` (the admin activity log — sign-ins
+(each user's plan, selected extended exercise rows, workouts, body weight, settings), `audit.log` (the admin activity log — sign-ins
 and admin actions, no IP addresses unless you ask for them) and `secret` (the session-cookie key).
 **Back up `./data` and you've backed up everything.** Passkey private keys never touch the
 server — they stay in your phone's secure hardware / your password manager.
@@ -215,20 +216,19 @@ host side of that volume, not the variable.
 ## Roadmap
 
 The plan lives in [ROADMAP.md](ROADMAP.md) and on the
-[GitLab milestones](https://gitlab.com/DuarteSantos8/opengym/-/milestones): v1.3.5 programmes and
-progression (explicit warm-up/work phases, AMRAP driver selection, multi-week programmes, adaptive
-1RM), v1.3.6 accounts and sync (password and OIDC login, personal-trainer role, remote MCP), v1.3.7
-mobile (timer in the notification bar, widgets, Withings). Ideas and merge requests welcome — the
-[board](https://gitlab.com/DuarteSantos8/opengym/-/boards) shows what is planned, in progress and
-waiting for a test on the staging instance.
+[GitLab milestones](https://gitlab.com/DuarteSantos8/opengym/-/milestones). It tracks the remaining
+programme/progression, account/sync and mobile work separately from what has already shipped.
+Ideas and merge requests welcome — the [board](https://gitlab.com/DuarteSantos8/opengym/-/boards)
+shows what is planned, in progress and waiting for a test on the staging instance.
 
 ## Tech
 
 React 19 + Vite (React Router, Zustand) · Node (no framework) · nginx · Docker Compose ·
-WebAuthn · exercise data from [hasaneyldrm/exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset)
-(MIT metadata and instructions; media © Gym visual — see [License](#license)).
-No database server, no cloud dependencies — the frontend builds inside Docker, so self-hosting
-stays a one-command `docker compose up`.
+WebAuthn · standard exercise data from [hasaneyldrm/exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset)
+(MIT metadata and instructions; media © Gym visual — see [License](#license)) · optional extended
+catalogue snapshot from Lyfta. No database server or hosted account is required; optional media,
+AI providers and the extended catalogue's source links are external. The frontend builds inside
+Docker, so self-hosting stays a one-command `docker compose up`.
 
 The training logic — progression rules, 1RM estimation, how a logged session is read back —
 lives in pure functions under `frontend/src/lib/` with tests next to them: `npm test` in
@@ -246,6 +246,36 @@ The same pure helpers power an optional MCP server (`mcp/`) that lets an LLM cli
 Claude Desktop read your data over stdio — see [mcp/README.md](mcp/README.md). Opt-in, not
 in the Docker build.
 
+## Development
+
+The Docker quick start does not require Node. For local development, use the version pinned in
+[`.nvmrc`](.nvmrc) (currently Node 24.22.0) and install/test each package independently:
+
+```bash
+cd frontend && npm ci && npm test && npm run build
+cd ../api && npm ci && npm test
+cd ../mcp && npm ci && npm test && npm run check:node-loadable
+```
+
+The extended catalogue snapshot can be checked without network access:
+
+```bash
+node scripts/validate-extended-catalog.mjs --min-count 4700
+```
+
+Refreshing it requires network access to Lyfta and a review of the resulting provenance and rights;
+see [`scripts/fetch-extended-catalog.py`](scripts/fetch-extended-catalog.py) and [NOTICE.md](NOTICE.md).
+
+## Current limitations and priorities
+
+- The extended snapshot is usable, but its legacy committed rows do not yet contain the original
+  Lyfta source slugs; the next refresh will add them and remove the validator warning.
+- Health Connect is not part of `main` yet; the old experimental branch only contained a native
+  stub, so a real Android permission/write implementation is still needed.
+- The most valuable next product work is reliable offline sync conflict handling, percentage /
+  training-max programming, multi-week programmes, custom exercise images and a real workout-timer
+  pause. See [ROADMAP.md](ROADMAP.md) for the full list.
+
 ## Community
 
 - **[Discord](https://discord.gg/e62jY6fwVb)** — release announcements, self-hosting help and
@@ -259,12 +289,11 @@ in the Docker build.
 - **Merge requests** — [open one on GitLab](https://gitlab.com/DuarteSantos8/opengym/-/merge_requests); see
   [CONTRIBUTING.md](CONTRIBUTING.md).
 
-> **On the GitHub repo:** `github.com/DuarteSantos8/openGym` is offline because the account was
-> suspended. **GitLab is the home of the project** — same history, same tags, same releases, and
-> the CI that builds the images and the APK runs there. (gitea.com/DuarteSantos/openGym was the
-> first stopgap and is now only a mirror.) Old GitHub issue and PR numbers in
-> [CHANGELOG.md](CHANGELOG.md) are kept as plain references; they don't map onto GitLab's
-> numbering.
+> **Repository and delivery:** the active source checkout is on
+> [`github.com/DanielCastilloGuindos/openGym`](https://github.com/DanielCastilloGuindos/openGym).
+> GitLab remains the project CI/release reference for the published images and APK. The old
+> GitHub/Gitea issue and mirror references in [CHANGELOG.md](CHANGELOG.md) are historical and do
+> not necessarily map onto current GitHub or GitLab numbering.
 
 ## Contributing
 
@@ -275,8 +304,8 @@ openGym is free and stays free: AGPL, no subscription, no paid tier, nothing hel
 sponsors. If it replaced a paid tracker for you and you want to chip in, there's a coffee button
 below (and a badge at the top) — a star, a bug report or a merge request is worth just as much.
 
-<!-- GitLab has no Sponsor button the way GitHub's FUNDING.yml gave one, so the link has to
-     stand on its own here. .github/FUNDING.yml stays put for the day that account returns. -->
+<!-- GitLab has no Sponsor button in the same place, so the link has to stand on its own here.
+     .github/FUNDING.yml is retained for GitHub's repository metadata. -->
 
 <a href="https://buymeacoffee.com/duartesantos" target="_blank">
   <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png"
@@ -301,5 +330,9 @@ attributes them to [Gym visual](https://gymvisual.com/) under a non-transferable
 clarification has been requested. openGym does not redistribute them (your instance fetches them
 at first run) and does not relicense them. To reuse that media yourself, clear it with the rights
 holder first.
+
+The optional 4,741-row extended catalogue is a separate Lyfta snapshot. Its names, instructions,
+tips and linked media are third-party material with no openGym licence grant asserted; review
+[NOTICE.md](NOTICE.md) before redistributing or using it commercially.
 
 Full third-party notices, including the body-diagram geometry: **[NOTICE.md](NOTICE.md)**.
