@@ -116,6 +116,22 @@ runtime.
 If you want to reuse the media — in openGym or anywhere else, commercially or not — **clear it with
 the rights holder first**, and keep any attribution that accompanies it intact.
 
+### Optional extended catalogue — Lyfta snapshot
+
+The repository also contains an optional exercise index and detail snapshot under
+`frontend/public/exercises_extended_catalog.json` and
+`frontend/public/exercises_extended_details.json`. It was collected from the public
+[Lyfta](https://www.lyfta.app/) exercise pages by `scripts/fetch-extended-catalog.py` and is
+separate from the 1,324-row `hasaneyldrm/exercises-dataset` catalogue above.
+
+The snapshot contains exercise names, categories, instructions, tips and links to external Lyfta
+media. It does **not** include the media binaries. No openGym licence grant or redistribution
+permission from Lyfta is asserted here. Until the source terms and provenance of every field have
+been confirmed, treat the extended text and linked media as third-party material: do not make a
+commercial or redistributed copy of it without clearing the rights with the source. The importer
+is intentionally explicit about the source and writes a validation report so a future snapshot can
+be reviewed before it replaces the committed one.
+
 Brazilian Portuguese exercise instructions under
 `scripts/instruction-sources/pt-BR.json` and exercise names under
 `scripts/exercise-name-sources/pt-BR.json` are original translations of that
