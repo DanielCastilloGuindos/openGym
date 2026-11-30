@@ -23,6 +23,12 @@ export const MAX_SESSIONS = 60;
    list — a screen that drifts from the payload is worse than no screen. */
 export { DATA_CATEGORIES } from './categories.js';
 
+const profileExercise = (S, id) =>
+  LIB_BY_ID.get(id)
+  || (S?.extendedEx || []).find(ex => ex.id === id)
+  || (S?.customEx || []).find(ex => ex.id === id)
+  || null;
+
 /* ---------- reading a session the way the engine reads it ----------
    Duplicated from frontend/src/lib/history.js rather than shared: the two runtimes have no
    build step in common, and this is the same trade-off server.js already made for
@@ -55,9 +61,9 @@ export const isWarmupSet = s => {
   if (ph) return ph === 'warmup' || ph === 'warm-up' || ph === 'warm_up';
   return s?.warmup === true;
 };
-function readSession(entry, fallback) {
+function readSession(entry, fallback, S) {
   const target = (entry && entry.target) || fallback || {};
-  const ex = LIB_BY_ID.get(entry?.id);
+  const ex = profileExercise(S, entry?.id);
   const mode = modeOf(target, ex);
   const bw = isBw(target, ex);
   const sets = ((entry && entry.sets) || []).filter(s => !isWarmupSet(s));
@@ -83,9 +89,10 @@ export function stallCount(sessions) {
 }
 
 /* ---------- plan cleaning (mirrors plan-share.js cleanEx) ---------- */
-function cleanEx(e) {
-  const o = { id: e.id, name: LIB_BY_ID.get(e.id)?.n || null, sets: e.sets };
-  const mode = modeOf(e, LIB_BY_ID.get(e.id));
+function cleanEx(e, S) {
+  const ex = profileExercise(S, e.id);
+  const o = { id: e.id, name: ex?.n || null, sets: e.sets };
+  const mode = modeOf(e, ex);
   o.mode = mode;
   if (mode === 'cardio') { if (e.min != null) o.min = e.min; if (e.speed != null) o.speed = e.speed; }
   else if (mode === 'time') { if (e.sec != null) o.sec = e.sec; if (e.weight) o.weight = e.weight; }
@@ -113,8 +120,7 @@ function cleanEx(e) {
  * pins them together against shared fixtures.
  */
 export function canonicalPlan(S) {
-  const custom = new Map((S.customEx || []).map(c => [c.id, c]));
-  const exOf = id => LIB_BY_ID.get(id) || custom.get(id);
+  const exOf = id => profileExercise(S, id);
   return {
     routines: (S.routines || []).map(r => ({
       id: r.id, name: r.name || '', prog: r.prog || '',
@@ -145,7 +151,7 @@ export function canonicalPlan(S) {
 
 export function cleanPlan(S) {
   const routines = (S.routines || []).map(r => ({
-    id: r.id, name: r.name, emoji: r.emoji, ...(r.prog ? { prog: r.prog } : {}), ex: (r.ex || []).map(cleanEx)
+    id: r.id, name: r.name, emoji: r.emoji, ...(r.prog ? { prog: r.prog } : {}), ex: (r.ex || []).map(e => cleanEx(e, S))
   }));
   const week = {};
   [1, 2, 3, 4, 5, 6, 0].forEach(d => { if (S.week?.[d]?.length) week[d] = [].concat(S.week[d]); });
@@ -180,13 +186,13 @@ function aggregates(S, workouts) {
   (S.workouts || []).forEach(w => (w.entries || []).forEach(en => {
     if (!en.sets?.some(s => s.done)) return;
     if (!byEx.has(en.id)) byEx.set(en.id, []);
-    byEx.get(en.id).push(readSession(en, planCfg.get(en.id)));
+    byEx.get(en.id).push(readSession(en, planCfg.get(en.id), S));
   }));
   const exercises = [];
   for (const [id, sessions] of byEx) {
     const stalls = stallCount(sessions);
     if (stalls > 0 || sessions.length >= 3) {
-      exercises.push({ id, name: libraryName(id), sessions: sessions.length, stalls, lastOk: !!sessions[sessions.length - 1]?.ok });
+    exercises.push({ id, name: profileExercise(S, id)?.n || libraryName(id), sessions: sessions.length, stalls, lastOk: !!sessions[sessions.length - 1]?.ok });
     }
   }
 
@@ -201,7 +207,7 @@ function aggregates(S, workouts) {
   workouts.forEach(w => (w.entries || []).forEach(en => {
     const work = (en.sets || []).filter(s => s.done && !isWarmupSet(s));
     if (!work.length) return;
-    const bp = LIB_BY_ID.get(en.id)?.bp;
+    const bp = profileExercise(S, en.id)?.bp;
     if (bp) hit[bp] = (hit[bp] || 0) + work.length;
   }));
 
@@ -239,7 +245,7 @@ const fmtSet = s => {
 };
 
 /** One older workout as a summary: what was done, the top set, whether targets were hit. */
-function compactWorkout(w) {
+function compactWorkout(w, S) {
   return {
     d: w.d,
     name: w.name || null,
@@ -255,7 +261,7 @@ function compactWorkout(w) {
       });
       return {
         id: en.id,
-        name: libraryName(en.id),
+        name: profileExercise(S, en.id)?.n || libraryName(en.id),
         done: done.length + '/' + sets.length,
         ...(en.target ? { target: fmtSet({ w: en.target.weight, r: en.target.reps, sec: en.target.sec }) } : {}),
         ...(top ? { top: fmtSet(top) } : {})
@@ -265,7 +271,7 @@ function compactWorkout(w) {
 }
 
 /** One workout, reduced to what a coach reads. */
-function cleanWorkout(w) {
+function cleanWorkout(w, S) {
   return {
     d: w.d,
     name: w.name || null,
@@ -275,7 +281,7 @@ function cleanWorkout(w) {
     prs: (w.prs || []).length,
     entries: (w.entries || []).map(en => ({
       id: en.id,
-      name: libraryName(en.id),
+      name: profileExercise(S, en.id)?.n || libraryName(en.id),
       target: en.target ? { sets: en.target.sets, reps: en.target.reps, sec: en.target.sec, weight: en.target.weight } : null,
       sets: (en.sets || []).map(s => {
         const o = { done: !!s.done };
@@ -373,8 +379,8 @@ export function build(S, opts = {}) {
       const all = (S.workouts || []).filter(x => x && x.d);
       const idx = all.indexOf(w);
       const previous = all.slice(0, idx).filter(x => x.name && x.name === w.name).slice(-3);
-      p.session = { id: w.id || null, ...cleanWorkout(w) };
-      p.previous = previous.map(cleanWorkout);
+      p.session = { id: w.id || null, ...cleanWorkout(w, S) };
+      p.previous = previous.map(item => cleanWorkout(item, S));
       const inSession = new Set((w.entries || []).map(en => en.id));
       const agg = aggregates(S, [w]);
       p.aggregates = { ...agg, exercises: agg.exercises.filter(e => inSession.has(e.id)) };
@@ -392,7 +398,7 @@ export function build(S, opts = {}) {
     p.window = {
       from: workouts[0]?.d || null,
       to: workouts[workouts.length - 1]?.d || null,
-      workouts: workouts.map((w, i) => (i >= detailFrom ? cleanWorkout(w) : compactWorkout(w)))
+      workouts: workouts.map((w, i) => (i >= detailFrom ? cleanWorkout(w, S) : compactWorkout(w, S)))
     };
     p.aggregates = aggregates(S, workouts);
     p.bodyweight = {
@@ -415,7 +421,7 @@ export function build(S, opts = {}) {
       p.history = {
         sessions: (S.workouts || []).length,
         since: (S.workouts || [])[0]?.d || null,
-        workingWeights: Object.entries(best).map(([id, w]) => ({ id, name: libraryName(id), best: w }))
+        workingWeights: Object.entries(best).map(([id, w]) => ({ id, name: profileExercise(S, id)?.n || libraryName(id), best: w }))
       };
     }
     if (opts.refine && opts.previous) {

@@ -28,19 +28,26 @@ const slim = e => ({ id: e.id, n: e.n, bp: e.bp, ...(e.custom ? { custom: true }
 
 export function librarySlice(S, equipment, { keep = [], max = MAX_LIBRARY } = {}) {
   const wanted = (equipment || []).map(x => String(x).toLowerCase());
-  const customs = (S.customEx || []).map(c => ({ id: c.id, n: c.n, bp: c.bp, tg: null, eq: 'custom', custom: true }));
+  // Extended rows are profile-owned snapshots, not part of the server's 160-row global library.
+  // They travel beside custom rows and are marked custom so the validator accepts an id the model
+  // was actually shown, without forcing every API job to load the 4,741-row browser asset.
+  const customs = [
+    ...(S.customEx || []).map(c => ({ id: c.id, n: c.n, bp: c.bp, tg: null, eq: 'custom', custom: true })),
+    ...(S.extendedEx || []).map(e => ({ id: e.id, n: e.n, bp: e.bp, tg: e.tg || null, eq: e.eq || '', extended: true, custom: true })),
+  ];
+  const extendedById = new Map((S.extendedEx || []).map(e => [e.id, e]));
   // No equipment stated (or "everything") ⇒ the whole catalogue. Filtering to nothing would
   // leave the Coach unable to propose anything at all, which is a worse failure than a
   // slightly larger payload.
   const filtered = wanted.length ? LIBRARY.filter(e => wanted.includes((e.eq || '').toLowerCase())) : LIBRARY;
   const base = filtered.length ? filtered : LIBRARY;
 
-  const pinned = new Set(keep.filter(id => LIB_BY_ID.has(id)));
+  const pinned = new Set(keep.filter(id => LIB_BY_ID.has(id) || extendedById.has(id)));
   const out = [];
-  const taken = new Set();
+  const taken = new Set(customs.map(c => c.id));
   const add = e => { if (!taken.has(e.id)) { taken.add(e.id); out.push(e); } };
   // What the user already trains comes first, filter or no filter.
-  for (const id of pinned) add(LIB_BY_ID.get(id));
+  for (const id of pinned) add(LIB_BY_ID.get(id) || extendedById.get(id));
   if (base.length + out.length <= max) {
     base.forEach(add);
   } else {

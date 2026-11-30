@@ -9,7 +9,7 @@ import {
 import {
   modeOf, workoutVolume, setsDone, effectiveRoutine, effectiveRoutineId, lastEntryFor
 } from '../../frontend/src/lib/history.js'
-import { exOr } from '../../frontend/src/lib/exercises.js'
+import { exOr, registerExtended } from '../../frontend/src/lib/exercises.js'
 import { isWarmupRow } from '../../frontend/src/lib/workout-model.js'
 import {
   estimate1RM, best1RM, e1rmSeries, DEFAULT_FORMULA, REP_CAP
@@ -24,17 +24,31 @@ import { buildSessionEntries } from '../../frontend/src/lib/session-start.js'
 // store load (useStore.js:54). The MCP server deliberately never calls it: http.js serves
 // several profiles from one process behind withRemoteState, so mutating the module-global
 // index would leak one profile's customs into another's reads.
+// Extended rows are different: they are immutable, namespaced `ext_*` snapshots, and the state
+// object is still consulted first by exerciseOf. Registering them is needed by the shared session
+// builder (which resolves ids synchronously); it cannot turn one profile's custom id into another's.
 const customOf = (id, S) => (S.customEx || []).find(ex => ex.id === id)
+const extendedOf = (id, S) => (S.extendedEx || []).find(ex => ex.id === id)
+const BODYWEIGHT_EQ = new Set(['body weight', 'band', 'resistance band'])
+const configFor = (cfg, ex) => ({
+  ...(cfg || {}),
+  id: cfg?.id || ex?.id,
+  ...(!cfg?.mode && ex?.bp === 'cardio' ? { mode: 'cardio' } : {}),
+  ...(cfg?.bodyweight == null && BODYWEIGHT_EQ.has(ex?.eq) ? { bodyweight: true } : {}),
+})
 // exOr's miss is a placeholder object, not null — callers that only need a name are fine
 // with it, callers feeding muscle resolution are NOT. Use customOf directly there.
-const exerciseOf = (id, S) => customOf(id, S) || exOr(id)
+const exerciseOf = (id, S) => {
+  registerExtended(S?.extendedEx)
+  return customOf(id, S) || extendedOf(id, S) || exOr(id)
+}
 
 function entryView(e, S) {
   const ex = exerciseOf(e.id, S)
   // Spread id into the cfg the way every call site in the app does (Workout.jsx, Stats.jsx,
   // progression.js) — the sheet saves a cardio target as {sets, min, speed} with no id and no
   // mode, so modeOf needs the id to fall through to isCardio(id).
-  const cfg = { ...(e.target || {}), id: e.id }
+  const cfg = configFor(e.target, ex)
   const mode = modeOf(cfg)
   return {
     id: e.id,
@@ -88,6 +102,7 @@ export const listRoutines = {
   handler: () => {
     const S = getState()
     if (!S) return noState()
+    registerExtended(S.extendedEx)
     return {
       unit: S.unit || 'kg',
       routines: (S.routines || []).map(r => ({
@@ -123,7 +138,7 @@ export const getRoutine = {
       unit: S.unit || 'kg',
       exercises: (r.ex || []).map((cfg, i) => {
         const ex = exerciseOf(cfg.id, S)
-        const mode = modeOf(cfg)
+        const mode = modeOf(configFor(cfg, ex))
         return {
           position: i + 1,
           id: cfg.id,
@@ -146,7 +161,7 @@ export const getRoutine = {
           policy: policyFor(cfg, r, mode),
           policy_override: cfg.prog || null,
           superset_group: cfg.sg || null,
-          summary: exLine(cfg, S.unit || 'kg')
+          summary: exLine(configFor(cfg, ex), S.unit || 'kg')
         }
       })
     }
@@ -381,6 +396,7 @@ export const muscleBalance = {
   handler: ({ period }) => {
     const S = getState()
     if (!S) return noState()
+    registerExtended(S.extendedEx)
     const now = Date.now()
     const cutoff = period === 'week' ? now - 7 * 86400000
       : period === 'month' ? now - 30 * 86400000
@@ -395,7 +411,7 @@ export const muscleBalance = {
     const load = loadOfWorkouts(workouts.map(w => ({
       ...w,
       entries: (w.entries || []).map(e => {
-        const c = e.exercise ? null : customOf(e.id, S)
+        const c = e.exercise ? null : (customOf(e.id, S) || extendedOf(e.id, S))
         return c ? { ...e, exercise: c } : e
       })
     })))
@@ -464,13 +480,14 @@ export const previewSession = {
     }
 
     const unit = S.unit || 'kg'
+    registerExtended(S.extendedEx)
     // The same builder the app starts a session with (sheets.jsx beginWorkout → session-start.js):
     // prescription, step, progression-off targets, deload routines and warm-up ramps all come from
     // there, so the preview cannot drift from what the screen shows.
     const built = buildSessionEntries(S, r)
     const exercises = (r.ex || []).map((cfg, i) => {
       const ex = exerciseOf(cfg.id, S)
-      const mode = modeOf({ ...cfg, id: cfg.id })
+       const mode = modeOf(configFor(cfg, ex))
       const plan = built[i].plan
       const rows = built[i].sets
       const work = rows.filter(s => !isWarmupRow(s))
@@ -506,7 +523,7 @@ export const previewSession = {
         opening_sets: rows.map(s => ({
           phase: isWarmupRow(s) ? 'warmup' : 'work',
           type: s.type || 'straight',
-          label: setLabel(cfg.id, { ...s, done: undefined }, { ...cfg, id: cfg.id }),
+           label: setLabel(cfg.id, { ...s, done: undefined }, configFor(cfg, ex)),
           w: Number(s.w) || 0,
           r: Number(s.r) || 0,
           sec: Number(s.sec) || 0,
